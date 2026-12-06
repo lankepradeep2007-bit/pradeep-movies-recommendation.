@@ -1,268 +1,279 @@
 
 import streamlit as st
+import urllib.parse
+import urllib.request
+import json
+
+# -----------------------------------
+# PRADEEP MOVIES RECOMMENDATION
+# -----------------------------------
 
 st.set_page_config(
-    page_title="PRADEEP MOVIES RECOMMENDATION",
+    page_title="Pradeep Movies Recommendation",
     page_icon="🎬",
     layout="wide"
 )
 
-# Page heading
 st.title("🎬 PRADEEP MOVIES RECOMMENDATION")
 st.subheader("Discover movies of your favourite heroes!")
-st.write("Choose your language and favourite hero to explore movies.")
 
-# Telugu and Hindi heroes
+st.write(
+    "Choose your language and favourite hero "
+    "to explore their movies."
+)
+
 HEROES = {
     "Telugu": [
-        "Prabhas", "Allu Arjun", "Jr NTR",
-        "Ram Charan", "Mahesh Babu", "Pawan Kalyan",
-        "Chiranjeevi", "Nani", "Vijay Deverakonda",
-        "Ravi Teja", "Nagarjuna", "Venkatesh",
-        "Ram Pothineni", "Naga Chaitanya", "Balakrishna"
+        "Prabhas",
+        "Allu Arjun",
+        "Jr NTR",
+        "Ram Charan",
+        "Mahesh Babu",
+        "Pawan Kalyan",
+        "Chiranjeevi",
+        "Nani",
+        "Vijay Deverakonda",
+        "Ravi Teja",
+        "Nagarjuna",
+        "Venkatesh",
+        "Ram Pothineni",
+        "Naga Chaitanya",
+        "Balakrishna"
     ],
     "Hindi": [
-        "Shah Rukh Khan", "Salman Khan", "Aamir Khan",
-        "Hrithik Roshan", "Akshay Kumar", "Ranbir Kapoor",
-        "Ranveer Singh", "Ajay Devgn", "Varun Dhawan",
-        "Tiger Shroff", "Kartik Aaryan", "Shahid Kapoor",
-        "Saif Ali Khan", "Sanjay Dutt"
+        "Shah Rukh Khan",
+        "Salman Khan",
+        "Aamir Khan",
+        "Hrithik Roshan",
+        "Akshay Kumar",
+        "Ranbir Kapoor",
+        "Ranveer Singh",
+        "Ajay Devgn",
+        "Varun Dhawan",
+        "Tiger Shroff",
+        "Kartik Aaryan",
+        "Shahid Kapoor",
+        "Saif Ali Khan",
+        "Sanjay Dutt"
     ]
 }
 
-# Movie database
-MOVIES = [
-    {
-        "language": "Telugu",
-        "hero": "Prabhas",
-        "movie": "Eeswar",
-        "year": 2002,
-        "hero_character": "Eeswar",
-        "heroine": "Sridevi Vijaykumar",
-        "heroine_character": "Indu",
-        "villain": "Not listed",
-        "villain_character": "Not listed"
-    },
-    {
-        "language": "Telugu",
-        "hero": "Prabhas",
-        "movie": "Mirchi",
-        "year": 2013,
-        "hero_character": "Jai",
-        "heroine": "Anushka Shetty",
-        "heroine_character": "Vennela",
-        "villain": "Sampath Raj",
-        "villain_character": "Uma"
-    },
-    {
-        "language": "Telugu",
-        "hero": "Prabhas",
-        "movie": "Baahubali: The Beginning",
-        "year": 2015,
-        "hero_character": "Shivudu / Amarendra Baahubali",
-        "heroine": "Tamannaah Bhatia",
-        "heroine_character": "Avanthika",
-        "villain": "Rana Daggubati",
-        "villain_character": "Bhallaladeva"
-    },
-    {
-        "language": "Telugu",
-        "hero": "Prabhas",
-        "movie": "Salaar: Part 1 - Ceasefire",
-        "year": 2023,
-        "hero_character": "Deva",
-        "heroine": "Shruti Haasan",
-        "heroine_character": "Aadhya",
-        "villain": "Prithviraj Sukumaran",
-        "villain_character": "Vardha"
-    },
-    {
-        "language": "Telugu",
-        "hero": "Allu Arjun",
-        "movie": "Arya",
-        "year": 2004,
-        "hero_character": "Arya",
-        "heroine": "Anu Mehta",
-        "heroine_character": "Geetha",
-        "villain": "Siva Balaji",
-        "villain_character": "Ajay"
-    },
-    {
-        "language": "Telugu",
-        "hero": "Allu Arjun",
-        "movie": "Race Gurram",
-        "year": 2014,
-        "hero_character": "Lucky",
-        "heroine": "Shruti Haasan",
-        "heroine_character": "Spandana",
-        "villain": "Ravi Kishan",
-        "villain_character": "Maddali Shiva Reddy"
-    },
-    {
-        "language": "Telugu",
-        "hero": "Allu Arjun",
-        "movie": "Pushpa: The Rise",
-        "year": 2021,
-        "hero_character": "Pushpa Raj",
-        "heroine": "Rashmika Mandanna",
-        "heroine_character": "Srivalli",
-        "villain": "Fahadh Faasil",
-        "villain_character": "Bhanwar Singh Shekhawat"
-    },
-    {
-        "language": "Telugu",
-        "hero": "Jr NTR",
-        "movie": "Temper",
-        "year": 2015,
-        "hero_character": "Daya",
-        "heroine": "Kajal Aggarwal",
-        "heroine_character": "Shanvi",
-        "villain": "Prakash Raj",
-        "villain_character": "Waltair Vasu"
-    },
-    {
-        "language": "Telugu",
-        "hero": "Jr NTR",
-        "movie": "Janatha Garage",
-        "year": 2016,
-        "hero_character": "Anand",
-        "heroine": "Samantha Ruth Prabhu",
-        "heroine_character": "Anu",
-        "villain": "Unni Mukundan",
-        "villain_character": "Raghava"
-    },
-    {
-        "language": "Telugu",
-        "hero": "Ram Charan",
-        "movie": "Magadheera",
-        "year": 2009,
-        "hero_character": "Kala Bhairava / Harsha",
-        "heroine": "Kajal Aggarwal",
-        "heroine_character": "Mithravinda / Indu",
-        "villain": "Dev Gill",
-        "villain_character": "Ranadev Billa"
-    },
-    {
-        "language": "Telugu",
-        "hero": "Mahesh Babu",
-        "movie": "Bharat Ane Nenu",
-        "year": 2018,
-        "hero_character": "Bharat Ram",
-        "heroine": "Kiara Advani",
-        "heroine_character": "Vasumathi",
-        "villain": "Prakash Raj",
-        "villain_character": "Varadarajulu"
-    },
-    {
-        "language": "Hindi",
-        "hero": "Shah Rukh Khan",
-        "movie": "Dilwale Dulhania Le Jayenge",
-        "year": 1995,
-        "hero_character": "Raj Malhotra",
-        "heroine": "Kajol",
-        "heroine_character": "Simran Singh",
-        "villain": "Amrish Puri",
-        "villain_character": "Chaudhary Baldev Singh"
-    },
-    {
-        "language": "Hindi",
-        "hero": "Aamir Khan",
-        "movie": "Dangal",
-        "year": 2016,
-        "hero_character": "Mahavir Singh Phogat",
-        "heroine": "Fatima Sana Shaikh",
-        "heroine_character": "Geeta Phogat",
-        "villain": "Not applicable",
-        "villain_character": "Not applicable"
-    },
-    {
-        "language": "Hindi",
-        "hero": "Salman Khan",
-        "movie": "Bajrangi Bhaijaan",
-        "year": 2015,
-        "hero_character": "Pawan Kumar Chaturvedi",
-        "heroine": "Kareena Kapoor Khan",
-        "heroine_character": "Rasika",
-        "villain": "Not applicable",
-        "villain_character": "Not applicable"
-    },
-    {
-        "language": "Hindi",
-        "hero": "Hrithik Roshan",
-        "movie": "War",
-        "year": 2019,
-        "hero_character": "Kabir",
-        "heroine": "Vaani Kapoor",
-        "heroine_character": "Naina",
-        "villain": "Tiger Shroff",
-        "villain_character": "Khalid"
-    },
-    {
-        "language": "Hindi",
-        "hero": "Ranbir Kapoor",
-        "movie": "Animal",
-        "year": 2023,
-        "hero_character": "Ranvijay Singh",
-        "heroine": "Rashmika Mandanna",
-        "heroine_character": "Geetanjali",
-        "villain": "Bobby Deol",
-        "villain_character": "Abrar Haque"
-    }
-]
+LANGUAGE_CODES = {
+    "Telugu": "te",
+    "Hindi": "hi"
+}
 
-# Language selection
+
+def tmdb_request(endpoint, params=None):
+    """Send a request to TMDB."""
+    api_key = st.secrets["TMDB_API_KEY"]
+
+    query = {"api_key": api_key}
+    if params:
+        query.update(params)
+
+    url = (
+        "https://api.themoviedb.org/3/"
+        + endpoint
+        + "?"
+        + urllib.parse.urlencode(query)
+    )
+
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": "PradeepMoviesRecommendation/1.0"}
+    )
+
+    try:
+        with urllib.request.urlopen(request, timeout=25) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except Exception as error:
+        st.error("TMDB connection error: " + str(error))
+        return None
+
+
+@st.cache_data(ttl=86400)
+def find_hero(hero_name):
+    data = tmdb_request(
+        "search/person",
+        {"query": hero_name}
+    )
+
+    if data and data.get("results"):
+        return data["results"][0]["id"]
+
+    return None
+
+
+@st.cache_data(ttl=86400)
+def get_hero_movies(person_id):
+    data = tmdb_request(
+        f"person/{person_id}/movie_credits"
+    )
+
+    if data:
+        return data.get("cast", [])
+
+    return []
+
+
+@st.cache_data(ttl=86400)
+def get_movie_cast(movie_id):
+    data = tmdb_request(
+        f"movie/{movie_id}/credits"
+    )
+
+    if data:
+        return data.get("cast", [])
+
+    return []
+
+
+# -----------------------------------
+# USER SELECTION
+# -----------------------------------
+
 language = st.selectbox(
     "🌐 Select Language",
     ["Telugu", "Hindi"]
 )
 
-# Hero selection
 hero = st.selectbox(
-    "⭐ Select Favourite Hero",
+    "⭐ Select Your Favourite Hero",
     HEROES[language]
 )
 
-# Recommend button
-if st.button("🎬 Recommend Movies", type="primary"):
+if st.button("🎬 Recommend Movies", use_container_width=True):
 
-    results = [
-        movie for movie in MOVIES
-        if movie["language"] == language
-        and movie["hero"] == hero
-    ]
+    with st.spinner("Finding movies... Please wait"):
 
-    st.divider()
-    st.header("🎥 Recommended Movies of " + hero)
+        person_id = find_hero(hero)
 
-    if results:
-        for movie in results:
-            st.subheader(
-                "🎬 " + movie["movie"] +
-                " (" + str(movie["year"]) + ")"
+        if not person_id:
+            st.warning("Hero information not found in TMDB.")
+        else:
+            movies = get_hero_movies(person_id)
+
+            language_code = LANGUAGE_CODES[language]
+
+            # Only original Telugu or Hindi movies
+            filtered_movies = [
+                movie for movie in movies
+                if movie.get("original_language") == language_code
+                and movie.get("release_date")
+                and movie.get("character")
+            ]
+
+            # Remove duplicate movie records
+            unique_movies = {}
+            for movie in filtered_movies:
+                unique_movies[movie["id"]] = movie
+
+            filtered_movies = list(unique_movies.values())
+
+            filtered_movies.sort(
+                key=lambda movie: movie.get("release_date", ""),
+                reverse=True
             )
 
-            st.write(
-                "⭐ Hero: " + movie["hero"] +
-                " — " + movie["hero_character"]
-            )
+            if not filtered_movies:
+                st.info(
+                    "No matching original-language movies "
+                    "were found for this hero."
+                )
 
-            st.write(
-                "🌸 Heroine: " + movie["heroine"] +
-                " — " + movie["heroine_character"]
-            )
+            else:
+                st.success(
+                    f"Found {len(filtered_movies)} movies "
+                    f"for {hero}!"
+                )
 
-            st.write(
-                "😈 Villain: " + movie["villain"] +
-                " — " + movie["villain_character"]
-            )
+                for movie in filtered_movies:
 
-            st.divider()
+                    title = movie.get(
+                        "title", "Unknown Movie"
+                    )
 
-    else:
-        st.warning(
-            "Movie records for this hero have not "
-            "been added yet. More verified movies "
-            "will be added to the database."
-        )
+                    year = movie.get(
+                        "release_date", "Unknown"
+                    )[:4]
 
-st.caption("Created by Pradeep | AI & ML Project 🎬")
+                    poster_path = movie.get("poster_path")
+
+                    with st.expander(
+                        f"🎬 {title} ({year})"
+                    ):
+
+                        if poster_path:
+                            st.image(
+                                "https://image.tmdb.org/t/p/w500"
+                                + poster_path,
+                                width=180
+                            )
+
+                        st.write("**Movie:**", title)
+                        st.write("**Release Year:**", year)
+                        st.write(
+                            "**Hero:**",
+                            hero,
+                            "-",
+                            movie.get("character", "Not available")
+                        )
+
+                        if st.button(
+                            "Show Cast Details",
+                            key=f"cast_{movie['id']}"
+                        ):
+                            with st.spinner("Loading cast..."):
+                                cast = get_movie_cast(movie["id"])
+
+                            if cast:
+                                st.write("### Cast and Character Names")
+
+                                female_cast = [
+                                    person for person in cast
+                                    if person.get("gender") == 1
+                                ]
+
+                                if female_cast:
+                                    st.write("**Female cast:**")
+                                    for person in female_cast[:5]:
+                                        st.write(
+                                            "- ",
+                                            person.get("name", "Unknown"),
+                                            " — ",
+                                            person.get("character", "Not available")
+                                        )
+                                else:
+                                    st.write(
+                                        "**Female cast:** Not available"
+                                    )
+
+                                st.write("**Other cast members:**")
+                                for person in cast[:12]:
+                                    if person.get("gender") != 1:
+                                        st.write(
+                                            "- ",
+                                            person.get("name", "Unknown"),
+                                            " — ",
+                                            person.get("character", "Not available")
+                                        )
+
+                                st.caption(
+                                    "TMDB does not reliably identify "
+                                    "which cast member is the villain. "
+                                    "Check the movie credits for that role."
+                                )
+                            else:
+                                st.info("Cast details not available.")
+
+st.divider()
+
+st.caption(
+    "Created by Pradeep | AI & ML Project 🎬"
+)
+
+st.caption(
+    "Movie information provided by TMDB. "
+    "This product uses the TMDB API but is not endorsed or certified by TMDB."
+)
