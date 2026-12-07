@@ -252,29 +252,34 @@ HEROINE_ALIASES = {
 VILLAIN_OVERRIDES = {}
 
 # =====================================================
-# KALYAN RAM FILMOGRAPHY FALLBACK
+# NANDAMURI KALYAN RAM FILMOGRAPHY
 # =====================================================
 
 KALYAN_RAM_FILMS = [
-    "Arjun S/O Vyjayanthi",
-    "Devil",
-    "Amigos",
-    "Bimbisara",
-    "Entha Manchivaadavuraa",
-    "118",
-    "Naa Nuvve",
-    "MLA",
-    "Ism",
-    "Sher",
-    "Pataas",
-    "Om 3D",
-    "Kalyan Ram Kathi",
-    "Jayeebhava",
-    "Hare Ram",
-    "Vijayadasami",
-    "Lakshmi Kalyanam",
-    "Asadhyudu",
-    "Athanokkade"
+    ("Tholi Choopulone", 2003, []),
+    ("Abhimanyu", 2003, []),
+    ("Athanokkade", 2005, []),
+    ("Asadhyudu", 2006, []),
+    ("Lakshmi Kalyanam", 2007, []),
+    ("Vijayadasami", 2007, []),
+    ("Hare Ram", 2008, []),
+    ("Jayeebhava", 2009, []),
+    ("Kalyan Ram Kathi", 2010, []),
+    ("Om 3D", 2013, []),
+    ("Pataas", 2015, []),
+    ("Sher", 2015, []),
+    ("Ism", 2016, []),
+    ("MLA", 2018, ["Manchi Lakshanalunna Abbayi"]),
+    ("Naa Nuvve", 2018, []),
+    ("118", 2019, []),
+    ("Entha Manchivaadavuraa", 2020, []),
+    ("Bimbisara", 2022, []),
+    ("Amigos", 2023, []),
+    ("Devil", 2023, ["The British Secret Agent"]),
+    ("Arjun S/O Vyjayanthi", 2025, [
+        "Arjun Son Of Vyjayanthi",
+        "Arjun Son of Vyjayanthi"
+    ])
 ]
 
 # =====================================================
@@ -608,11 +613,115 @@ def find_hero(hero_name):
     return search_person_id(hero_name, aliases)
 
 # =====================================================
-# HERO MOVIES - IMPROVED
+# HERO MOVIES - KALYAN RAM FIX
 # =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def get_hero_movies(hero_name, language):
+
+    language_code = "te" if language == "Telugu" else "hi"
+
+    # =================================================
+    # SPECIAL KALYAN RAM FILMOGRAPHY
+    # =================================================
+
+    if hero_name == "Kalyan Ram" and language == "Telugu":
+
+        filtered = []
+        seen = set()
+
+        for film_title, film_year, aliases in KALYAN_RAM_FILMS:
+
+            search_names = [film_title] + aliases
+            matched_movie = None
+
+            for search_name in search_names:
+
+                search_data = tmdb_get(
+                    "/search/movie",
+                    {
+                        "query": search_name,
+                        "include_adult": False,
+                        "page": 1
+                    }
+                )
+
+                for movie in search_data.get("results", []):
+
+                    movie_id = movie.get("id")
+
+                    if not movie_id or movie_id in seen:
+                        continue
+
+                    if movie.get("original_language") != "te":
+                        continue
+
+                    result_titles = [
+                        normalize_name(movie.get("title", "")),
+                        normalize_name(movie.get("original_title", ""))
+                    ]
+
+                    accepted_titles = [
+                        normalize_name(film_title)
+                    ] + [
+                        normalize_name(alias)
+                        for alias in aliases
+                    ]
+
+                    title_matches = any(
+                        result_title == accepted_title
+                        for result_title in result_titles
+                        for accepted_title in accepted_titles
+                        if result_title and accepted_title
+                    )
+
+                    if not title_matches:
+                        continue
+
+                    release_date = movie.get("release_date", "")
+
+                    if release_date:
+
+                        try:
+                            result_year = int(release_date[:4])
+                        except (ValueError, TypeError):
+                            continue
+
+                        if abs(result_year - film_year) > 1:
+                            continue
+
+                    matched_movie = movie
+                    break
+
+                if matched_movie:
+                    break
+
+            if matched_movie:
+
+                movie_id = matched_movie["id"]
+                seen.add(movie_id)
+
+                english_title = get_english_title(movie_id)
+
+                if english_title == "English title unavailable":
+                    matched_movie["display_title"] = (
+                        matched_movie.get("title") or film_title
+                    )
+                else:
+                    matched_movie["display_title"] = english_title
+
+                filtered.append(matched_movie)
+
+        filtered.sort(
+            key=lambda movie: movie.get("release_date") or "",
+            reverse=True
+        )
+
+        return filtered
+
+    # =================================================
+    # NORMAL TMDB ACTOR CREDITS FOR OTHER HEROES
+    # =================================================
 
     person_id = find_hero(hero_name)
 
@@ -622,8 +731,6 @@ def get_hero_movies(hero_name, language):
     credits = tmdb_get(
         f"/person/{person_id}/movie_credits"
     )
-
-    language_code = "te" if language == "Telugu" else "hi"
 
     filtered = []
     seen = set()
@@ -656,13 +763,6 @@ def get_hero_movies(hero_name, language):
         if hero_name == "Prabhas" and normalized_title == "kannappa":
             return True
 
-        # Remove guest appearances in NTR biographical films.
-        if hero_name == "Kalyan Ram" and normalized_title in [
-            "ntrkathanayakudu",
-            "ntrmahanayakudu"
-        ]:
-            return True
-
         character = (
             movie.get("character") or ""
         ).lower()
@@ -672,7 +772,6 @@ def get_hero_movies(hero_name, language):
 
         return False
 
-    # First load the actual TMDB acting credits.
     for movie in credits.get("cast", []):
 
         movie_id = movie.get("id")
@@ -683,89 +782,24 @@ def get_hero_movies(hero_name, language):
         if is_excluded(movie):
             continue
 
-        # Normal filtering for all heroes.
-        if hero_name != "Kalyan Ram":
+        if movie.get("original_language") != language_code:
+            continue
 
-            if movie.get("original_language") != language_code:
-                continue
+        try:
+            cast_order = int(movie.get("order", 999))
+        except (ValueError, TypeError):
+            cast_order = 999
 
-            try:
-                cast_order = int(movie.get("order", 999))
-            except (ValueError, TypeError):
-                cast_order = 999
-
-            if cast_order > 8:
-                continue
+        if cast_order > 8:
+            continue
 
         seen.add(movie_id)
 
         movie["display_title"] = get_english_title(movie_id)
         filtered.append(movie)
 
-    # Kalyan Ram fallback.
-    # Search known films and verify the actor appears in
-    # the movie's TMDB cast credits before adding the result.
-    if hero_name == "Kalyan Ram" and language == "Telugu":
-
-        for film_title in KALYAN_RAM_FILMS:
-
-            search_data = tmdb_get(
-                "/search/movie",
-                {
-                    "query": film_title,
-                    "include_adult": False,
-                    "page": 1
-                }
-            )
-
-            for movie in search_data.get("results", []):
-
-                movie_id = movie.get("id")
-
-                if not movie_id or movie_id in seen:
-                    continue
-
-                if movie.get("original_language") != "te":
-                    continue
-
-                if is_excluded(movie):
-                    continue
-
-                result_title = normalize_name(
-                    movie.get("title", "")
-                )
-
-                requested_title = normalize_name(film_title)
-
-                if (
-                    result_title != requested_title
-                    and requested_title not in result_title
-                ):
-                    continue
-
-                movie_credits = tmdb_get(
-                    f"/movie/{movie_id}/credits"
-                )
-
-                cast_members = movie_credits.get("cast", [])
-
-                actor_found = any(
-                    member.get("id") == person_id
-                    for member in cast_members
-                )
-
-                if not actor_found:
-                    continue
-
-                seen.add(movie_id)
-
-                movie["display_title"] = get_english_title(movie_id)
-                filtered.append(movie)
-
-                break
-
     filtered.sort(
-        key=lambda x: x.get("release_date") or "",
+        key=lambda movie: movie.get("release_date") or "",
         reverse=True
     )
 
@@ -1105,7 +1139,7 @@ def show_movies(movies, key_prefix):
     if not movies:
         st.warning(
             "No matching movies found in TMDB for this language. "
-            "TMDB may not have complete credits for this person."
+            "TMDB may not have complete movie records."
         )
         return
 
