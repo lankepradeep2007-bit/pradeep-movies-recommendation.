@@ -61,7 +61,10 @@ HERO_ALIASES = {
     "Nagarjuna": ["Akkineni Nagarjuna", "Nagarjuna Akkineni"],
     "Balakrishna": ["Nandamuri Balakrishna", "NBK"],
     "Venkatesh": ["Venkatesh Daggubati"],
-    "Kalyan Ram": ["Nandamuri Kalyan Ram"],
+    "Kalyan Ram": [
+        "Nandamuri Kalyan Ram",
+        "Nandamuri Kalyanram"
+    ],
     "Sai Dharam Tej": ["Sai Durgha Tej"],
     "Vaisshnav Tej": ["Panja Vaisshnav Tej"],
     "Bellamkonda Sreenivas": ["Bellamkonda Sai Sreenivas"]
@@ -70,8 +73,8 @@ HERO_ALIASES = {
 KNOWN_HERO_IDS = {
     "Naga Chaitanya": 237052,
     "Nagarjuna": 149958,
-    "Balakrishna": 150529
-
+    "Balakrishna": 150529,
+    "Kalyan Ram": 1065421
 }
 
 # =====================================================
@@ -1335,7 +1338,7 @@ st.html("""
     </div>
 
     <p>YOUR CINEMA • YOUR EXPERIENCE</p>
-    <p>Created by LANKE PRADEEP  | AI & ML Project</p>
+    <p>Created by LANKE PRADEEP | AI & ML Project</p>
     <p>Powered by TMDB</p>
 </div>
 """)
