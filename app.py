@@ -582,7 +582,7 @@ def find_hero(hero_name):
     return search_person_id(hero_name, aliases)
 
 # =====================================================
-# HERO MOVIES
+# HERO MOVIES - MAIN LEAD ROLES ONLY
 # =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -602,6 +602,20 @@ def get_hero_movies(hero_name, language):
     filtered = []
     seen = set()
 
+    excluded_role_words = [
+        "cameo",
+        "guest appearance",
+        "guest role",
+        "special appearance",
+        "special cameo",
+        "as himself",
+        "as herself",
+        "himself",
+        "herself",
+        "uncredited",
+        "archive footage"
+    ]
+
     for movie in credits.get("cast", []):
 
         movie_id = movie.get("id")
@@ -612,26 +626,23 @@ def get_hero_movies(hero_name, language):
         if movie.get("original_language") != language_code:
             continue
 
+        # TMDB cast order:
+        # 0 = first billed actor
+        # 1 = second billed actor
+        # 2 = third billed actor
+        # Only the first three billed positions are accepted.
+
         try:
             cast_order = int(movie.get("order", 999))
         except (ValueError, TypeError):
             cast_order = 999
 
-        if cast_order > 8:
+        if cast_order > 2:
             continue
 
         character = (movie.get("character") or "").lower()
 
-        excluded = [
-            "cameo",
-            "guest appearance",
-            "special appearance",
-            "special cameo",
-            "as himself",
-            "as herself"
-        ]
-
-        if any(role in character for role in excluded):
+        if any(word in character for word in excluded_role_words):
             continue
 
         seen.add(movie_id)
