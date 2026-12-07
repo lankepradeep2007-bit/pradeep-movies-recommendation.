@@ -7,7 +7,7 @@ import requests
 # ==========================================
 
 st.set_page_config(
-    page_title="LANKE PRADEEP Movies Recommendation",
+    page_title="LANKE PRADEEP MOVIES",
     page_icon="🎬",
     layout="wide",
     initial_sidebar_state="collapsed"
@@ -36,10 +36,11 @@ header[data-testid="stHeader"] {
 
 .main-title {
     text-align: center;
-    font-size: 42px;
+    font-size: clamp(17px, 4.5vw, 42px);
     font-weight: 900;
     color: #f5c542;
-    letter-spacing: 2px;
+    letter-spacing: 1px;
+    white-space: nowrap;
     margin-bottom: 5px;
 }
 
@@ -48,6 +49,14 @@ header[data-testid="stHeader"] {
     color: #dddddd;
     font-size: 17px;
     margin-bottom: 30px;
+}
+
+.welcome-title {
+    text-align: center;
+    font-size: clamp(13px, 4vw, 34px);
+    font-weight: 900;
+    color: #f5c542;
+    white-space: nowrap;
 }
 
 .section-title {
@@ -166,6 +175,7 @@ def get_api_key():
 
 
 def api_get(endpoint, params=None):
+
     api_key = get_api_key()
 
     if not api_key:
@@ -174,6 +184,7 @@ def api_get(endpoint, params=None):
     if params is None:
         params = {}
 
+    params = params.copy()
     params["api_key"] = api_key
 
     try:
@@ -270,7 +281,7 @@ def get_hero_movies(hero_name, language):
             continue
 
         # Rough lead-role filter.
-        # TMDB billing order is not proof of a main-hero role.
+        # TMDB billing order is not proof of main-hero role.
         cast_order = movie.get("order", 999)
 
         if cast_order > 2:
@@ -441,7 +452,7 @@ def show_movie_details(movie, hero_name):
 # ==========================================
 
 st.markdown(
-    "<div class='main-title'>🎬LANKE PRADEEP MOVIES</div>",
+    "<div class='main-title'>🎬 LANKEPRADEEP MOVIES</div>",
     unsafe_allow_html=True
 )
 
@@ -476,14 +487,18 @@ if navigation == "🏠 Home":
     st.markdown(
         """
         <div class="hero-box">
-            <h1 style="color:#f5c542;">
+
+            <div class="welcome-title">
                 WELCOME TO LANKE PRADEEP MOVIES
-            </h1>
+            </div>
+
             <h3>Discover movies of your favourite heroes!</h3>
+
             <p>
                 Explore Telugu and Hindi cinema, discover movie posters,
                 release years and cast information.
             </p>
+
         </div>
         """,
         unsafe_allow_html=True
@@ -684,8 +699,8 @@ else:
 st.markdown(
     """
     <div class="footer">
-        <h3 style="color:#f5c542;">🎬 LANKE PRADEEP MOVIES WORLD</h3>
-        <p>Created by LANKE PRADEEP | AI & ML Project</p>
+        <h3 style="color:#f5c542;">🎬 LANKE PRADEEP MOVIES</h3>
+        <p>Created by LANKE PRADEEP| AI & ML Project</p>
         <p>Telugu Cinema • Hindi Cinema • Movie Recommendations</p>
     </div>
     """,
