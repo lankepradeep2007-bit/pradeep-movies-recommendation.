@@ -5,7 +5,7 @@ import os
 import html
 
 # ==========================================
-# PAGE CONFIG
+# PAGE CONFIGURATION
 # ==========================================
 
 st.set_page_config(
@@ -98,14 +98,13 @@ GENRES = {
 
 defaults = {
     "selected_movie": None,
-    "selected_language": "te",
-    "page": "Home",
-    "hero_to_show": TELUGU_HEROES[0],
     "profile_loaded": None,
+    "hero_to_show": TELUGU_HEROES[0],
     "category_movies": [],
     "category_loaded": None,
     "hero_movies": [],
-    "hero_movies_loaded": None
+    "hero_movies_loaded": None,
+    "last_language": None
 }
 
 for key, value in defaults.items():
@@ -113,7 +112,7 @@ for key, value in defaults.items():
         st.session_state[key] = value
 
 # ==========================================
-# LUXURY GOLD CSS - ORIGINAL DESIGN
+# CINEMATIC LUXURY GOLD DESIGN
 # ==========================================
 
 st.markdown("""
@@ -182,15 +181,46 @@ h1, h2, h3 {
     margin: 20px 0;
 }
 
-div[data-testid="stSelectbox"] label,
-div[data-testid="stTextInput"] label,
-div[data-testid="stRadio"] label {
+/* CINEMATIC NAVIGATION */
+
+div[data-testid="stRadio"] > label {
     color: #e7d5a8 !important;
     font-weight: 600;
 }
 
-div[data-testid="stSelectbox"] > div > div,
-div[data-testid="stTextInput"] input {
+div[data-testid="stRadio"] div[role="radiogroup"] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    padding: 10px;
+    background: linear-gradient(135deg,#211a0d,#090909);
+    border: 1px solid rgba(212,175,55,.55);
+    border-radius: 15px;
+    box-shadow: 0 0 18px rgba(212,175,55,.10);
+}
+
+div[data-testid="stRadio"] div[role="radiogroup"] label {
+    background: #15120c;
+    border: 1px solid rgba(212,175,55,.35);
+    border-radius: 10px;
+    padding: 8px 15px;
+    color: #e7d5a8 !important;
+    transition: .2s;
+}
+
+div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {
+    background: linear-gradient(135deg,#d7b65c,#9c7626);
+    border: 1px solid #f0d58b;
+    color: #100d07 !important;
+    box-shadow: 0 0 14px rgba(212,175,55,.25);
+}
+
+div[data-testid="stSelectbox"] label {
+    color: #e7d5a8 !important;
+    font-weight: 600;
+}
+
+div[data-testid="stSelectbox"] > div > div {
     background: #17140e !important;
     border: 1px solid #a8893e !important;
     border-radius: 10px !important;
@@ -267,8 +297,18 @@ hr {
         padding-left: 12px;
         padding-right: 12px;
     }
+
     .luxury-header {
         padding: 24px 10px;
+    }
+
+    div[data-testid="stRadio"] div[role="radiogroup"] {
+        gap: 5px;
+        padding: 7px;
+    }
+
+    div[data-testid="stRadio"] div[role="radiogroup"] label {
+        padding: 7px 10px;
     }
 }
 </style>
@@ -512,7 +552,7 @@ def show_movie_details(movie_id):
     st.markdown('<div class="gold-line"></div>', unsafe_allow_html=True)
 
 # ==========================================
-# MOVIE LIST WITH POSTERS
+# MOVIE CARDS WITH POSTERS
 # ==========================================
 
 def show_movies(movies, key_prefix):
@@ -533,13 +573,8 @@ def show_movies(movies, key_prefix):
         rating = movie.get("vote_average") or 0
         poster = movie.get("poster_path")
 
-        with st.container():
-            st.markdown(
-                '<div class="movie-card"></div>',
-                unsafe_allow_html=True
-            )
-
-            poster_col, info_col = st.columns([1, 3])
+        with st.container(border=True):
+            poster_col, info_col = st.columns([1, 2.5])
 
             with poster_col:
                 if poster:
@@ -566,14 +601,11 @@ def show_movies(movies, key_prefix):
 
                     st.rerun()
 
-            # Only the selected movie's details are displayed here.
             if st.session_state.selected_movie == movie_id:
                 show_movie_details(movie_id)
 
-            st.divider()
-
 # ==========================================
-# HEADER
+# MAIN HEADER
 # ==========================================
 
 st.markdown("""
@@ -595,7 +627,7 @@ if not API_KEY:
     st.stop()
 
 # ==========================================
-# LANGUAGE
+# LANGUAGE SELECTOR
 # ==========================================
 
 language_choice = st.radio(
@@ -607,8 +639,7 @@ language_choice = st.radio(
 
 language_code = movie_language(language_choice)
 
-# Reset selected movie when language changes
-if st.session_state.get("last_language") != language_code:
+if st.session_state.last_language != language_code:
     st.session_state.selected_movie = None
     st.session_state.last_language = language_code
     st.session_state.category_movies = []
@@ -618,7 +649,7 @@ if st.session_state.get("last_language") != language_code:
     st.session_state.profile_loaded = None
 
 # ==========================================
-# NAVIGATION
+# CINEMATIC NAVIGATION
 # ==========================================
 
 st.markdown(
@@ -626,58 +657,32 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-pages = ["Home", "Heroes", "Categories"]
+pages = ["🏠 HOME", "🎭 HEROES", "🎬 CATEGORIES"]
 
-st.session_state.page = st.radio(
-    "Navigation",
+selected_page = st.radio(
+    "CINEMATIC NAVIGATION",
     pages,
     horizontal=True,
     label_visibility="collapsed",
-    key="navigation"
+    key="cinematic_navigation"
 )
 
-page = st.session_state.page
-
 # ==========================================
-# HOME DASHBOARD
+# HOME
 # ==========================================
 
-if page == "Home":
+if selected_page == "🏠 HOME":
 
     st.markdown(
         '<div class="section-title">✦ WELCOME TO YOUR CINEMA ✦</div>',
         unsafe_allow_html=True
     )
 
-    st.write(
-        f"Explore the world of {language_choice} movies. "
-        "Discover popular films, heroes and unforgettable stories."
-    )
-
-    st.markdown("### 🎬 Explore Cinema")
-
-    st.write(
-        "Visit Heroes to explore your favourite actors and their movies. "
-        "Visit Categories to discover movies by genre."
-    )
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        if st.button("🎭 EXPLORE HEROES"):
-            st.session_state.page = "Heroes"
-            st.rerun()
-
-    with col2:
-        if st.button("🎬 EXPLORE CATEGORIES"):
-            st.session_state.page = "Categories"
-            st.rerun()
-
 # ==========================================
-# HERO PROFILES
+# HEROES
 # ==========================================
 
-elif page == "Heroes":
+elif selected_page == "🎭 HEROES":
 
     st.markdown(
         '<div class="section-title">✦ HERO PROFILES ✦</div>',
@@ -692,20 +697,20 @@ elif page == "Heroes":
         default_hero = heroes[0]
 
     selected_hero = st.selectbox(
-        "Select your favourite hero",
+        "SELECT YOUR FAVOURITE HERO",
         heroes,
         index=heroes.index(default_hero),
         key="profile_hero"
     )
 
-    if st.button("VIEW HERO PROFILE"):
+    if st.button("✦ VIEW HERO PROFILE ✦"):
         st.session_state.hero_to_show = selected_hero
         st.session_state.profile_loaded = selected_hero
         st.session_state.selected_movie = None
         st.session_state.hero_movies_loaded = None
         st.rerun()
 
-    if st.session_state.get("profile_loaded") == selected_hero:
+    if st.session_state.profile_loaded == selected_hero:
 
         person_id = search_person(selected_hero)
 
@@ -745,7 +750,7 @@ elif page == "Heroes":
                     person.get("biography") or "Biography unavailable."
                 )
 
-            st.markdown("### 🎬 Filmography")
+            st.markdown("### 🎬 FILMOGRAPHY")
 
             if st.session_state.hero_movies_loaded != (
                 selected_hero, language_code
@@ -770,7 +775,7 @@ elif page == "Heroes":
 # CATEGORIES
 # ==========================================
 
-elif page == "Categories":
+elif selected_page == "🎬 CATEGORIES":
 
     st.markdown(
         '<div class="section-title">✦ MOVIE CATEGORIES ✦</div>',
@@ -778,12 +783,12 @@ elif page == "Categories":
     )
 
     selected_genre = st.selectbox(
-        "Choose movie category",
+        "SELECT MOVIE CATEGORY",
         list(GENRES.keys()),
         key="selected_genre"
     )
 
-    if st.button("EXPLORE CATEGORY"):
+    if st.button("✦ EXPLORE CATEGORY ✦"):
         st.session_state.selected_movie = None
 
         with st.spinner("Finding movies..."):
@@ -798,14 +803,10 @@ elif page == "Categories":
         )
 
     if st.session_state.category_loaded:
-        loaded_genre, loaded_language = (
-            st.session_state.category_loaded
-        )
+        loaded_genre, loaded_language = st.session_state.category_loaded
 
         if loaded_language == language_code:
-            st.markdown(
-                f"### 🎬 {loaded_genre} Movies"
-            )
+            st.markdown(f"### 🎬 {loaded_genre} MOVIES")
             show_movies(
                 st.session_state.category_movies,
                 "genre"
