@@ -582,7 +582,7 @@ def find_hero(hero_name):
     return search_person_id(hero_name, aliases)
 
 # =====================================================
-# HERO MOVIES - MAIN LEAD ROLES ONLY
+# HERO MOVIES - MAIN ROLES
 # =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -616,6 +616,12 @@ def get_hero_movies(hero_name, language):
         "archive footage"
     ]
 
+    # Allow the first nine cast positions.
+    # This is less restrictive than the previous 0-2 filter.
+    # It helps include more of Kalyan Ram's credited films.
+
+    max_cast_order = 8
+
     for movie in credits.get("cast", []):
 
         movie_id = movie.get("id")
@@ -626,24 +632,34 @@ def get_hero_movies(hero_name, language):
         if movie.get("original_language") != language_code:
             continue
 
-        # TMDB cast order:
-        # 0 = first billed actor
-        # 1 = second billed actor
-        # 2 = third billed actor
-        # Only the first three billed positions are accepted.
-
         try:
             cast_order = int(movie.get("order", 999))
         except (ValueError, TypeError):
             cast_order = 999
 
-        if cast_order > 2:
+        if cast_order > max_cast_order:
             continue
 
         character = (movie.get("character") or "").lower()
 
         if any(word in character for word in excluded_role_words):
             continue
+
+        # Exclude known non-lead Kalyan Ram appearances
+        # while keeping his other credited Telugu movies.
+        if hero_name == "Kalyan Ram":
+            excluded_titles = [
+                "ntr kathanayakudu",
+                "ntr mahanayakudu",
+                "january 12 vidudala"
+            ]
+
+            original_title = (
+                movie.get("title") or ""
+            ).lower()
+
+            if original_title in excluded_titles:
+                continue
 
         seen.add(movie_id)
 
