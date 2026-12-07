@@ -15,7 +15,7 @@ st.set_page_config(
 )
 
 # =====================================================
-# TMDB API CONFIGURATION
+# TMDB API KEY
 # =====================================================
 
 try:
@@ -81,7 +81,7 @@ HINDI_HEROES = [
 ]
 
 # =====================================================
-# HERO NAME ALIASES
+# HERO ALIASES
 # =====================================================
 
 HERO_ALIASES = {
@@ -129,20 +129,19 @@ KNOWN_HERO_IDS = {
 # SESSION STATE
 # =====================================================
 
-if "selected_movie" not in st.session_state:
-    st.session_state.selected_movie = None
+defaults = {
+    "selected_movie": None,
+    "selected_language": "Telugu",
+    "selected_hero": None,
+    "selected_category": None
+}
 
-if "selected_language" not in st.session_state:
-    st.session_state.selected_language = "Telugu"
-
-if "selected_hero" not in st.session_state:
-    st.session_state.selected_hero = None
-
-if "selected_category" not in st.session_state:
-    st.session_state.selected_category = None
+for key, value in defaults.items():
+    if key not in st.session_state:
+        st.session_state[key] = value
 
 # =====================================================
-# CINEMATIC LUXURY CSS
+# CINEMATIC DESIGN
 # =====================================================
 
 st.markdown("""
@@ -284,11 +283,6 @@ div.stButton > button:hover {
     letter-spacing: 1px;
 }
 
-.poster-image {
-    border-radius: 12px;
-    border: 1px solid #b18b42;
-}
-
 div[data-testid="stRadio"] > div {
     justify-content: center;
     gap: 12px;
@@ -320,11 +314,12 @@ div[data-testid="stRadio"] label {
 """, unsafe_allow_html=True)
 
 # =====================================================
-# TMDB REQUEST FUNCTION
+# TMDB API FUNCTION
 # =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def tmdb_get(endpoint, params=None):
+
     if not API_KEY:
         return {}
 
@@ -352,7 +347,7 @@ def tmdb_get(endpoint, params=None):
         return {}
 
 # =====================================================
-# HERO SEARCH
+# FIND HERO
 # =====================================================
 
 @st.cache_data(ttl=86400, show_spinner=False)
@@ -365,9 +360,13 @@ def find_hero(hero_name):
     names.extend(HERO_ALIASES.get(hero_name, []))
 
     for name in names:
+
         data = tmdb_get(
             "/search/person",
-            {"query": name, "include_adult": False}
+            {
+                "query": name,
+                "include_adult": False
+            }
         )
 
         results = data.get("results", [])
@@ -378,7 +377,7 @@ def find_hero(hero_name):
     return None
 
 # =====================================================
-# HERO MOVIES
+# GET HERO MOVIES
 # =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -420,7 +419,7 @@ def get_hero_movies(hero_name, language):
     return filtered_movies
 
 # =====================================================
-# CATEGORY MOVIES
+# MOVIE CATEGORIES
 # =====================================================
 
 CATEGORY_IDS = {
@@ -481,7 +480,11 @@ def show_movie_details(movie_id):
     year = release_date[:4] if release_date != "Unknown" else "Unknown"
 
     rating = details.get("vote_average")
-    rating_text = f"{rating:.1f}/10" if isinstance(rating, (int, float)) else "Not available"
+    rating_text = (
+        f"{rating:.1f}/10"
+        if isinstance(rating, (int, float))
+        else "Not available"
+    )
 
     runtime = details.get("runtime")
     runtime_text = f"{runtime} minutes" if runtime else "Not available"
@@ -503,6 +506,7 @@ def show_movie_details(movie_id):
     revenue = details.get("revenue", 0)
 
     st.markdown("---")
+
     st.markdown(
         f"<h2 class='section-title'>{html.escape(title)}</h2>",
         unsafe_allow_html=True
@@ -517,6 +521,7 @@ def show_movie_details(movie_id):
     col1, col2 = st.columns([1, 2])
 
     with col1:
+
         if poster:
             st.image(
                 IMAGE_URL + "w500" + poster,
@@ -526,7 +531,9 @@ def show_movie_details(movie_id):
             st.info("Poster not available.")
 
     with col2:
+
         st.markdown(f"### {title}")
+
         st.write("**Release year:**", year)
         st.write("**Rating:** ⭐", rating_text)
         st.write("**Release date:**", release_date)
@@ -536,15 +543,15 @@ def show_movie_details(movie_id):
         st.write("**Genres:**", genre_text)
         st.write("**Country:**", country_text)
 
-        if budget:
-            st.write("**Budget:**", f"${budget:,.0f}")
-        else:
-            st.write("**Budget:** Not available")
+        st.write(
+            "**Budget:**",
+            f"${budget:,.0f}" if budget else "Not available"
+        )
 
-        if revenue:
-            st.write("**Revenue:**", f"${revenue:,.0f}")
-        else:
-            st.write("**Revenue:** Not available")
+        st.write(
+            "**Revenue:**",
+            f"${revenue:,.0f}" if revenue else "Not available"
+        )
 
     st.markdown("### STORY")
     st.write(overview)
@@ -553,12 +560,15 @@ def show_movie_details(movie_id):
     cast = credits.get("cast", [])
 
     if cast:
+
         st.markdown("### CAST")
+
         cast_names = [
             person.get("name", "")
             for person in cast[:12]
             if person.get("name")
         ]
+
         st.write(" • ".join(cast_names))
 
     crew = credits.get("crew", [])
@@ -570,13 +580,14 @@ def show_movie_details(movie_id):
     ]
 
     if directors:
+
         st.markdown("### DIRECTOR")
         st.write(", ".join(directors))
 
     st.markdown("---")
 
 # =====================================================
-# MOVIE LIST
+# SHOW MOVIES
 # =====================================================
 
 def show_movies(movies, key_prefix):
@@ -602,24 +613,30 @@ def show_movies(movies, key_prefix):
             continue
 
         title = movie.get("title") or "Unknown movie"
+
         release_date = movie.get("release_date") or ""
         year = release_date[:4] if release_date else "Year unavailable"
 
         rating = movie.get("vote_average")
+
         rating_text = (
             f"{rating:.1f}/10"
             if isinstance(rating, (int, float))
             else "Not rated"
         )
 
+        safe_title = html.escape(title)
+        safe_year = html.escape(year)
+        safe_rating = html.escape(rating_text)
+
         st.markdown(
             f"""
             <div class="movie-card">
-                <div class="movie-title">{html.escape(title)}</div>
+                <div class="movie-title">{safe_title}</div>
                 <div class="movie-info">
-                    YEAR: {html.escape(year)}
+                    YEAR: {safe_year}
                     &nbsp; | &nbsp;
-                    RATING: ⭐ {html.escape(rating_text)}
+                    RATING: ⭐ {safe_rating}
                 </div>
             </div>
             """,
@@ -633,6 +650,7 @@ def show_movies(movies, key_prefix):
             key=button_key,
             use_container_width=True
         ):
+
             if st.session_state.selected_movie == movie_id:
                 st.session_state.selected_movie = None
             else:
@@ -644,29 +662,26 @@ def show_movies(movies, key_prefix):
             show_movie_details(movie_id)
 
 # =====================================================
-# CINEMATIC HEADER
+# CINEMATIC HEADER - HTML RENDERING FIX
 # =====================================================
 
-st.markdown(
-    """
-    <div class="luxury-header">
-        <div style="color:#c5a65a;letter-spacing:3px;font-size:11px;">
-            THE ULTIMATE CINEMA EXPERIENCE
-        </div>
-
-        <h1>LANKE PRADEEP MOVIES</h1>
-
-        <div class="gold-line"></div>
-
-        <p>DISCOVER • EXPLORE • ENJOY</p>
-
-        <div style="color:#bca979;font-size:12px;">
-            TELUGU CINEMA | HINDI CINEMA
-        </div>
+st.html("""
+<div class="luxury-header">
+    <div style="color:#c5a65a;letter-spacing:3px;font-size:11px;">
+        THE ULTIMATE CINEMA EXPERIENCE
     </div>
-    """,
-    unsafe_allow_html=True
-)
+
+    <h1>LANKE PRADEEP MOVIES</h1>
+
+    <div class="gold-line"></div>
+
+    <p>DISCOVER • EXPLORE • ENJOY</p>
+
+    <div style="color:#bca979;font-size:12px;">
+        TELUGU CINEMA | HINDI CINEMA
+    </div>
+</div>
+""")
 
 # =====================================================
 # LANGUAGE SELECTION
@@ -680,10 +695,12 @@ language = st.radio(
 )
 
 if language != st.session_state.selected_language:
+
     st.session_state.selected_language = language
     st.session_state.selected_movie = None
     st.session_state.selected_hero = None
     st.session_state.selected_category = None
+
     st.rerun()
 
 # =====================================================
@@ -731,8 +748,10 @@ elif navigation == "🎭 HEROES":
         "EXPLORE HERO MOVIES",
         use_container_width=True
     ):
+
         st.session_state.selected_hero = selected_hero
         st.session_state.selected_movie = None
+
         st.rerun()
 
     if st.session_state.selected_hero:
@@ -748,7 +767,10 @@ elif navigation == "🎭 HEROES":
         with st.spinner("Discovering movies..."):
             movies = get_hero_movies(hero, language)
 
-        show_movies(movies, f"hero_{language}_{hero}")
+        show_movies(
+            movies,
+            f"hero_{language}_{hero}"
+        )
 
 # =====================================================
 # CATEGORIES PAGE
@@ -773,8 +795,10 @@ elif navigation == "🎬 CATEGORIES":
         "EXPLORE CATEGORY",
         use_container_width=True
     ):
+
         st.session_state.selected_category = selected_category
         st.session_state.selected_movie = None
+
         st.rerun()
 
     if st.session_state.selected_category:
@@ -796,24 +820,21 @@ elif navigation == "🎬 CATEGORIES":
         )
 
 # =====================================================
-# FOOTER
+# FOOTER - HTML RENDERING FIX
 # =====================================================
 
-st.markdown(
-    """
-    <div class="luxury-footer">
-        <div class="gold-line"></div>
+st.html("""
+<div class="luxury-footer">
+    <div class="gold-line"></div>
 
-        <div style="font-family:Cinzel,serif;color:#e8c77b;font-size:19px;">
-            LANKE PRADEEP MOVIES
-        </div>
-
-        <p>YOUR CINEMA • YOUR EXPERIENCE</p>
-
-        <p>Created by LANKE PRADEEP | AI & ML Project</p>
-
-        <p>Powered by TMDB</p>
+    <div style="font-family:Cinzel,serif;color:#e8c77b;font-size:19px;">
+        LANKE PRADEEP MOVIES
     </div>
-    """,
-    unsafe_allow_html=True
-)
+
+    <p>YOUR CINEMA • YOUR EXPERIENCE</p>
+
+    <p>Created by LANKE PRADEEP | AI & ML Project</p>
+
+    <p>Powered by TMDB</p>
+</div>
+""")
