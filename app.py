@@ -190,7 +190,11 @@ TELUGU_HEROINES = [
     "Priya Bhavani Shankar",
     "Aishwarya Rajesh",
     "Amala Akkineni",
-    "Soundarya"
+    "Soundarya",
+
+    # NEW HEROINES
+    "Anupama Parameswaran",
+    "Bhagyashri Borse"
 ]
 
 HINDI_HEROINES = [
@@ -238,7 +242,15 @@ HEROINE_ALIASES = {
     "Triptii Dimri": ["Tripti Dimri"],
     "Aishwarya Rai Bachchan": ["Aishwarya Rai"],
     "Kareena Kapoor": ["Kareena Kapoor Khan"],
-    "Priyanka Chopra": ["Priyanka Chopra Jonas"]
+    "Priyanka Chopra": ["Priyanka Chopra Jonas"],
+
+    # NEW HEROINES - SEARCH ALIASES
+    "Anupama Parameswaran": [
+        "Anupama Parameshwaran"
+    ],
+    "Bhagyashri Borse": [
+        "Bhagyasri Borse"
+    ]
 }
 
 # Add verified villain details here if desired.
@@ -473,7 +485,6 @@ def get_english_title(movie_id):
     details = tmdb_get(f"/movie/{movie_id}")
     title = details.get("title", "")
 
-    # Reject titles returned in Telugu or Devanagari script
     def is_non_english_script(value):
         return any(
             "\u0C00" <= char <= "\u0C7F" or
@@ -536,8 +547,8 @@ def search_person_id(person_name, aliases_tuple=()):
     if not all_results:
         return None
 
-    # Remove duplicate people
     unique = {}
+
     for person in all_results:
         unique[person["id"]] = person
 
@@ -552,19 +563,17 @@ def search_person_id(person_name, aliases_tuple=()):
         for alias in aliases_tuple
     )
 
-    # Prefer exact name match
     for person in all_results:
+
         if normalize_name(person.get("name", "")) in target_names:
             return person.get("id")
 
-    # Prefer the most popular result if exact match is unavailable
     all_results.sort(
         key=lambda person: person.get("popularity", 0),
         reverse=True
     )
 
     return all_results[0].get("id")
-
 
 # =====================================================
 # FIND HERO
@@ -579,7 +588,6 @@ def find_hero(hero_name):
     aliases = tuple(HERO_ALIASES.get(hero_name, []))
 
     return search_person_id(hero_name, aliases)
-
 
 # =====================================================
 # MAIN HERO MOVIES
@@ -617,7 +625,6 @@ def get_hero_movies(hero_name, language):
         except (ValueError, TypeError):
             cast_order = 999
 
-        # Include more credited films than only the first two positions
         if cast_order > 8:
             continue
 
@@ -726,7 +733,6 @@ def get_person_movies(person_id, language, person_type):
             except (ValueError, TypeError):
                 order = 999
 
-            # Wider range helps find more heroine film credits
             if order > 10:
                 continue
 
@@ -841,13 +847,14 @@ def show_movie_details(movie_id):
     st.write(overview)
 
     credits = details.get("credits", {})
+
     cast = sorted(
         credits.get("cast", []),
         key=lambda person: person.get("order", 999)
     )
+
     crew = credits.get("crew", [])
 
-    # DIRECTOR
     directors = [
         p.get("name")
         for p in crew
@@ -861,7 +868,6 @@ def show_movie_details(movie_id):
 
     st.write(", ".join(directors) if directors else "Not available")
 
-    # HEROINE / LEAD ACTRESS
     heroines = [
         p for p in cast
         if p.get("gender") == 1
@@ -884,7 +890,6 @@ def show_movie_details(movie_id):
     else:
         st.write("Heroine information not available.")
 
-    # MAIN CAST AND CHARACTERS
     st.markdown(
         "<h3 class='detail-heading'>MAIN CAST & CHARACTERS</h3>",
         unsafe_allow_html=True
@@ -902,7 +907,6 @@ def show_movie_details(movie_id):
     else:
         st.write("Cast information not available.")
 
-    # VILLAIN
     st.markdown(
         "<h3 class='detail-heading'>VILLAIN / ANTAGONIST</h3>",
         unsafe_allow_html=True
@@ -918,7 +922,6 @@ def show_movie_details(movie_id):
             "Check the supporting cast and character names above."
         )
 
-    # OTHER CREW
     crew_jobs = [
         ("Music Director", ["Original Music Composer", "Music"]),
         ("Writer", ["Writer", "Screenplay", "Story"]),
