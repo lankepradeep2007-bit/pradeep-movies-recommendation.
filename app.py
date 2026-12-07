@@ -24,43 +24,23 @@ except Exception:
     API_KEY = os.environ.get("TMDB_API_KEY", "")
 
 # ==========================================
-# ALL 29 HEROES
+# HEROES
 # ==========================================
 
 HEROES = {
     "Telugu": [
-        "Prabhas",
-        "Allu Arjun",
-        "Jr NTR",
-        "Ram Charan",
-        "Mahesh Babu",
-        "Pawan Kalyan",
-        "Chiranjeevi",
-        "Nani",
-        "Vijay Deverakonda",
-        "Ravi Teja",
-        "Nagarjuna",
-        "Venkatesh",
-        "Ram Pothineni",
-        "Naga Chaitanya",
-        "Balakrishna"
+        "Prabhas", "Allu Arjun", "Jr NTR", "Ram Charan",
+        "Mahesh Babu", "Pawan Kalyan", "Chiranjeevi",
+        "Nani", "Vijay Deverakonda", "Ravi Teja",
+        "Nagarjuna", "Venkatesh", "Ram Pothineni",
+        "Naga Chaitanya", "Balakrishna"
     ],
-
     "Hindi": [
-        "Shah Rukh Khan",
-        "Salman Khan",
-        "Aamir Khan",
-        "Hrithik Roshan",
-        "Akshay Kumar",
-        "Ranbir Kapoor",
-        "Ranveer Singh",
-        "Ajay Devgn",
-        "Varun Dhawan",
-        "Tiger Shroff",
-        "Kartik Aaryan",
-        "Shahid Kapoor",
-        "Saif Ali Khan",
-        "Sanjay Dutt"
+        "Shah Rukh Khan", "Salman Khan", "Aamir Khan",
+        "Hrithik Roshan", "Akshay Kumar", "Ranbir Kapoor",
+        "Ranveer Singh", "Ajay Devgn", "Varun Dhawan",
+        "Tiger Shroff", "Kartik Aaryan", "Shahid Kapoor",
+        "Saif Ali Khan", "Sanjay Dutt"
     ]
 }
 
@@ -69,37 +49,34 @@ LANG_CODES = {
     "Hindi": "hi"
 }
 
-# ==========================================
-# ALTERNATIVE HERO NAMES
-# ==========================================
+# Verified TMDB IDs for the affected actors
+KNOWN_PERSON_IDS = {
+    "Naga Chaitanya": 237052,
+    "Nagarjuna": 149958,
+    "Balakrishna": 150529
+}
 
 HERO_ALIASES = {
     "Naga Chaitanya": [
         "Naga Chaitanya",
         "Naga Chaitanya Akkineni"
     ],
-
     "Nagarjuna": [
         "Nagarjuna",
-        "Nagarjuna Akkineni",
-        "Akkineni Nagarjuna"
+        "Akkineni Nagarjuna",
+        "Nagarjuna Akkineni"
     ],
-
     "Balakrishna": [
         "Balakrishna",
-        "Nandamuri Balakrishna",
         "Nandamuri Balakrishna"
     ],
-
     "Jr NTR": [
         "Jr NTR",
         "N. T. Rama Rao Jr.",
         "NTR"
     ],
-
     "Ram Pothineni": [
-        "Ram Pothineni",
-        "Ram"
+        "Ram Pothineni"
     ]
 }
 
@@ -109,13 +86,12 @@ HERO_ALIASES = {
 
 st.markdown("""
 <style>
-
 .stApp {
     background:
         radial-gradient(ellipse at 50% 0%, #49106f 0%, transparent 38%),
         radial-gradient(ellipse at 100% 55%, #21104c 0%, transparent 40%),
         linear-gradient(145deg, #080516, #100923 55%, #050817);
-    color: #ffffff;
+    color: white;
 }
 
 .block-container {
@@ -131,20 +107,18 @@ st.markdown("""
     background:
         radial-gradient(ellipse at 50% 100%, #6922a1 0%, transparent 55%),
         linear-gradient(100deg, #100624, #31105c, #100624);
-    box-shadow:
-        0 0 16px #8c39ff,
-        inset 0 0 30px rgba(255, 183, 54, 0.12);
+    box-shadow: 0 0 16px #8c39ff,
+        inset 0 0 30px rgba(255,183,54,.12);
     margin-bottom: 22px;
 }
 
 .header-decoration {
     font-size: 29px;
-    margin-bottom: 4px;
 }
 
 .brand-title {
     color: #ffd15b;
-    font-size: clamp(27px, 5vw, 58px);
+    font-size: clamp(27px,5vw,58px);
     line-height: 1.2;
     font-weight: 1000;
     letter-spacing: 1px;
@@ -153,8 +127,8 @@ st.markdown("""
 }
 
 .brand-subtitle {
-    color: #ffffff;
-    font-size: clamp(10px, 2vw, 16px);
+    color: white;
+    font-size: clamp(10px,2vw,16px);
     font-weight: 800;
     letter-spacing: 2px;
     margin-top: 9px;
@@ -166,16 +140,16 @@ st.markdown("""
     border-radius: 18px;
     text-align: center;
     border: 2px solid #b75cff;
-    box-shadow: 0 0 12px rgba(175, 65, 255, 0.55);
+    box-shadow: 0 0 12px rgba(175,65,255,.55);
     margin: 5px 0 18px;
 }
 
 .telugu-banner {
-    background: linear-gradient(110deg, #37104f, #190b38, #7a2c16);
+    background: linear-gradient(110deg,#37104f,#190b38,#7a2c16);
 }
 
 .hindi-banner {
-    background: linear-gradient(110deg, #10264c, #101038, #174c82);
+    background: linear-gradient(110deg,#10264c,#101038,#174c82);
 }
 
 .banner-icon {
@@ -184,7 +158,7 @@ st.markdown("""
 
 .cinema-banner h2 {
     color: #ffd34f;
-    font-size: clamp(19px, 3vw, 27px);
+    font-size: clamp(19px,3vw,27px);
     font-weight: 1000;
     margin: 4px 0;
 }
@@ -192,7 +166,6 @@ st.markdown("""
 .cinema-banner p {
     color: white;
     font-size: 14px;
-    margin: 0;
 }
 
 .section-heading {
@@ -200,12 +173,12 @@ st.markdown("""
     font-size: 25px;
     font-weight: 1000;
     margin: 20px 0 10px;
-    text-shadow: 0 0 10px rgba(255, 194, 54, .25);
+    text-shadow: 0 0 10px rgba(255,194,54,.25);
 }
 
 div[data-testid="stRadio"] label,
 div[data-testid="stSelectbox"] label {
-    color: #ffffff !important;
+    color: white !important;
     font-weight: 800 !important;
 }
 
@@ -213,13 +186,13 @@ div[data-testid="stSelectbox"] > div > div {
     background: #21113e;
     border: 1px solid #9e61e9;
     border-radius: 12px;
-    color: #ffffff;
+    color: white;
     min-height: 48px;
 }
 
 .stButton > button {
-    background: linear-gradient(110deg, #32105f, #19133e);
-    color: #ffffff;
+    background: linear-gradient(110deg,#32105f,#19133e);
+    color: white;
     border: 1px solid #a34fff;
     border-radius: 11px;
     min-height: 45px;
@@ -233,7 +206,7 @@ div[data-testid="stSelectbox"] > div > div {
 }
 
 div[data-testid="stButton"] button[kind="primary"] {
-    background: linear-gradient(100deg, #ffb52e, #ffe477);
+    background: linear-gradient(100deg,#ffb52e,#ffe477);
     color: #160c20;
     border: 2px solid #fff0a5;
     border-radius: 14px;
@@ -245,12 +218,12 @@ div[data-testid="stButton"] button[kind="primary"] {
 
 .movie-detail-panel {
     background:
-        radial-gradient(circle at 100% 100%, #201653, transparent 50%),
-        linear-gradient(145deg, #170b32, #10152d);
+        radial-gradient(circle at 100% 100%,#201653,transparent 50%),
+        linear-gradient(145deg,#170b32,#10152d);
     border: 2px solid #ffb72e;
     border-radius: 17px;
     padding: 15px;
-    box-shadow: 0 0 14px rgba(255, 175, 35, .35);
+    box-shadow: 0 0 14px rgba(255,175,35,.35);
     margin: 8px 0 20px;
 }
 
@@ -261,11 +234,10 @@ div[data-testid="stButton"] button[kind="primary"] {
 }
 
 .movie-info {
-    background: linear-gradient(110deg, #32165c, #211b50);
+    background: linear-gradient(110deg,#32165c,#211b50);
     border: 1px solid #a44dff;
     border-radius: 12px;
     padding: 13px;
-    line-height: 2;
     color: white;
     margin: 12px 0;
 }
@@ -276,7 +248,7 @@ div[data-testid="stButton"] button[kind="primary"] {
     padding: 18px 5px;
     border-top: 2px solid #b45bff;
     border-bottom: 1px solid #a44dff;
-    background: linear-gradient(90deg, transparent, #241044, transparent);
+    background: linear-gradient(90deg,transparent,#241044,transparent);
 }
 
 .luxury-footer h3 {
@@ -286,12 +258,11 @@ div[data-testid="stButton"] button[kind="primary"] {
 }
 
 .luxury-footer p {
-    color: #ffffff;
+    color: white;
     font-size: 13px;
 }
 
-@media screen and (max-width: 700px) {
-
+@media screen and (max-width:700px) {
     .block-container {
         padding: 8px 10px 25px;
     }
@@ -301,7 +272,7 @@ div[data-testid="stButton"] button[kind="primary"] {
     }
 
     .brand-title {
-        font-size: clamp(25px, 7.5vw, 38px);
+        font-size: clamp(25px,7.5vw,38px);
         letter-spacing: 0;
         overflow-wrap: anywhere;
     }
@@ -314,7 +285,6 @@ div[data-testid="stButton"] button[kind="primary"] {
     .cinema-banner {
         min-height: 105px;
         padding: 15px 8px;
-        margin-bottom: 12px;
     }
 
     .cinema-banner h2 {
@@ -329,7 +299,6 @@ div[data-testid="stButton"] button[kind="primary"] {
         font-size: 22px;
     }
 }
-
 </style>
 """, unsafe_allow_html=True)
 
@@ -352,17 +321,39 @@ def api_get(endpoint, params=None):
         response.raise_for_status()
         return response.json()
 
-    except requests.exceptions.RequestException:
+    except requests.exceptions.HTTPError as error:
+        st.error(
+            f"TMDB HTTP error ({response.status_code}). "
+            "Check your API key and TMDB access."
+        )
+        return {}
+
+    except requests.exceptions.RequestException as error:
+        st.error(f"TMDB connection error: {error}")
         return {}
 
 
 # ==========================================
-# IMPROVED HERO SEARCH
+# SEARCH PERSON
 # ==========================================
 
 @st.cache_data(ttl=86400)
 def search_person(hero_name):
 
+    # Use verified IDs for the three affected heroes.
+    if hero_name in KNOWN_PERSON_IDS:
+
+        person_id = KNOWN_PERSON_IDS[hero_name]
+
+        data = api_get(
+            f"/person/{person_id}",
+            {"language": "en-US"}
+        )
+
+        if data.get("id"):
+            return data
+
+    # Search other heroes normally.
     search_names = HERO_ALIASES.get(
         hero_name,
         [hero_name]
@@ -370,41 +361,36 @@ def search_person(hero_name):
 
     all_people = []
 
-    for search_name in search_names:
+    for name in search_names:
 
         data = api_get(
             "/search/person",
             {
-                "query": search_name,
+                "query": name,
                 "language": "en-US",
                 "include_adult": False
             }
         )
 
         people = data.get("results", [])
-
-        if not people:
-            continue
-
         all_people.extend(people)
 
         for person in people:
 
-            names = [
+            person_names = [
                 person.get("name", ""),
                 person.get("original_name", "")
             ]
 
             if any(
-                name.lower().strip() == search_name.lower().strip()
-                for name in names
+                n.lower().strip() == name.lower().strip()
+                for n in person_names
             ):
                 return person
 
     if not all_people:
         return None
 
-    # Prefer actors with the highest popularity.
     actors = [
         person for person in all_people
         if person.get("known_for_department") == "Acting"
@@ -428,17 +414,25 @@ def get_hero_movies(hero_name, language):
     person = search_person(hero_name)
 
     if not person:
-        return []
+        return [], False
+
+    person_id = person["id"]
 
     data = api_get(
-        f"/person/{person['id']}/movie_credits",
+        f"/person/{person_id}/movie_credits",
         {"language": "en-US"}
     )
 
+    if not data:
+        return [], False
+
     movies = data.get("cast", [])
+
     language_code = LANG_CODES[language]
 
-    results = []
+    matching_movies = []
+    fallback_movies = []
+
     seen = set()
 
     for movie in movies:
@@ -448,16 +442,11 @@ def get_hero_movies(hero_name, language):
         if not movie_id or movie_id in seen:
             continue
 
-        movie_language = movie.get("original_language")
+        character = (
+            movie.get("character") or ""
+        ).lower()
 
-        # Keep the requested language.
-        # Do not reject a record only because language is missing.
-        if movie_language and movie_language != language_code:
-            continue
-
-        character = (movie.get("character") or "").lower()
-
-        # Exclude self and voice-only appearances.
+        # Ignore voice-only and self appearances.
         if "voice" in character:
             continue
 
@@ -465,18 +454,33 @@ def get_hero_movies(hero_name, language):
             continue
 
         seen.add(movie_id)
-        results.append(movie)
 
-    results.sort(
-        key=lambda movie: movie.get("release_date") or "",
+        fallback_movies.append(movie)
+
+        if movie.get("original_language") == language_code:
+            matching_movies.append(movie)
+
+    matching_movies.sort(
+        key=lambda m: m.get("release_date") or "",
         reverse=True
     )
 
-    return results
+    fallback_movies.sort(
+        key=lambda m: m.get("release_date") or "",
+        reverse=True
+    )
+
+    # Use matching-language credits first.
+    if matching_movies:
+        return matching_movies, False
+
+    # If there are no matching-language credits,
+    # show the available credits rather than an empty page.
+    return fallback_movies, bool(fallback_movies)
 
 
 # ==========================================
-# FULL MOVIE DETAILS
+# MOVIE DETAILS
 # ==========================================
 
 @st.cache_data(ttl=86400)
@@ -546,7 +550,7 @@ def show_movie_details(movie, hero):
     details = get_movie_details(movie["id"])
 
     if not details or not details.get("id"):
-        st.warning("Movie details are unavailable in TMDB.")
+        st.warning("Movie details are not available in TMDB.")
         return
 
     credits = details.get("credits", {})
@@ -560,11 +564,6 @@ def show_movie_details(movie, hero):
         or "Title not listed"
     )
 
-    original_title = details.get("original_title")
-    tagline = details.get("tagline")
-
-    overview = details.get("overview")
-
     release_date = get_best_release_date(movie, details)
 
     year = (
@@ -575,8 +574,6 @@ def show_movie_details(movie, hero):
 
     poster = details.get("poster_path")
     backdrop = details.get("backdrop_path")
-
-    # BACKDROP
 
     if backdrop:
         st.image(
@@ -589,16 +586,11 @@ def show_movie_details(movie, hero):
         unsafe_allow_html=True
     )
 
-    if tagline:
-        st.markdown(f"*{tagline}*")
-
-    # POSTER
+    if details.get("tagline"):
+        st.markdown(f"*{details['tagline']}*")
 
     if poster:
-        st.image(
-            IMAGE_URL + poster,
-            width=280
-        )
+        st.image(IMAGE_URL + poster, width=280)
     else:
         st.info("Poster not listed in TMDB.")
 
@@ -606,8 +598,8 @@ def show_movie_details(movie, hero):
 
     st.markdown("### 📖 Movie Story")
 
-    if overview:
-        st.write(overview)
+    if details.get("overview"):
+        st.write(details["overview"])
     else:
         st.info("Story not listed in TMDB.")
 
@@ -618,80 +610,72 @@ def show_movie_details(movie, hero):
     runtime = details.get("runtime")
     rating = details.get("vote_average")
     votes = details.get("vote_count")
-    status = details.get("status")
 
     genres = [
-        item.get("name")
-        for item in details.get("genres", [])
-        if item.get("name")
+        g.get("name")
+        for g in details.get("genres", [])
+        if g.get("name")
     ]
 
     countries = [
-        item.get("name")
-        for item in details.get("production_countries", [])
-        if item.get("name")
+        c.get("name")
+        for c in details.get("production_countries", [])
+        if c.get("name")
     ]
 
     languages = [
-        item.get("english_name")
-        for item in details.get("spoken_languages", [])
-        if item.get("english_name")
+        l.get("english_name")
+        for l in details.get("spoken_languages", [])
+        if l.get("english_name")
     ]
 
     col1, col2 = st.columns(2)
 
     with col1:
 
-        st.write(
-            "📅 **Release Date:**",
-            release_date or "Not listed in TMDB"
-        )
-
-        st.write(
-            "🗓️ **Release Year:**",
-            year
-        )
+        st.write("📅 **Release Date:**", release_date or "Not listed")
+        st.write("🗓️ **Release Year:**", year)
 
         st.write(
             "⏱️ **Runtime:**",
-            f"{runtime} minutes" if runtime else "Not listed in TMDB"
+            f"{runtime} minutes" if runtime else "Not listed"
         )
 
         st.write(
             "⭐ **Rating:**",
-            f"{rating}/10" if rating is not None else "Not listed in TMDB"
+            f"{rating}/10" if rating is not None else "Not listed"
         )
 
         st.write(
             "🗳️ **Rating Votes:**",
-            votes if votes is not None else "Not listed in TMDB"
+            votes if votes is not None else "Not listed"
         )
 
     with col2:
 
         st.write(
             "🎞️ **Status:**",
-            status or "Not listed in TMDB"
+            details.get("status") or "Not listed"
         )
 
         st.write(
             "🎭 **Genres:**",
-            ", ".join(genres) if genres else "Not listed in TMDB"
+            ", ".join(genres) if genres else "Not listed"
         )
 
         st.write(
             "🌍 **Countries:**",
-            ", ".join(countries) if countries else "Not listed in TMDB"
+            ", ".join(countries) if countries else "Not listed"
         )
 
         st.write(
             "🗣️ **Languages:**",
-            ", ".join(languages) if languages else "Not listed in TMDB"
+            ", ".join(languages) if languages else "Not listed"
         )
 
         st.write(
             "🎬 **Original Title:**",
-            original_title or "Not listed in TMDB"
+            details.get("original_title") or "Not listed"
         )
 
     # PRODUCTION
@@ -706,13 +690,13 @@ def show_movie_details(movie, hero):
     with money1:
         st.write(
             "💵 **Budget:**",
-            f"${budget:,}" if budget else "Not listed in TMDB"
+            f"${budget:,}" if budget else "Not listed"
         )
 
     with money2:
         st.write(
             "💰 **Box Office:**",
-            f"${revenue:,}" if revenue else "Not listed in TMDB"
+            f"${revenue:,}" if revenue else "Not listed"
         )
 
     # DIRECTOR
@@ -720,74 +704,63 @@ def show_movie_details(movie, hero):
     st.markdown("### 🎬 Director")
 
     directors = list(dict.fromkeys(
-        person.get("name")
-        for person in crew
-        if person.get("job") == "Director"
-        and person.get("name")
+        p.get("name")
+        for p in crew
+        if p.get("job") == "Director" and p.get("name")
     ))
 
-    if directors:
-        st.write(", ".join(directors))
-    else:
-        st.info("Director not listed in TMDB.")
+    st.write(
+        ", ".join(directors) if directors else "Not listed in TMDB"
+    )
 
     # WRITERS
 
     st.markdown("### ✍️ Writers")
 
     writers = list(dict.fromkeys(
-        person.get("name")
-        for person in crew
-        if person.get("job") in [
-            "Writer",
-            "Screenplay",
-            "Story"
-        ]
-        and person.get("name")
+        p.get("name")
+        for p in crew
+        if p.get("job") in ["Writer", "Screenplay", "Story"]
+        and p.get("name")
     ))
 
-    if writers:
-        st.write(", ".join(writers))
-    else:
-        st.info("Writer information not listed in TMDB.")
+    st.write(
+        ", ".join(writers) if writers else "Not listed in TMDB"
+    )
 
     # PRODUCERS
 
     st.markdown("### 🎥 Producers")
 
     producers = list(dict.fromkeys(
-        person.get("name")
-        for person in crew
-        if person.get("job") == "Producer"
-        and person.get("name")
+        p.get("name")
+        for p in crew
+        if p.get("job") == "Producer" and p.get("name")
     ))
 
-    if producers:
-        st.write(", ".join(producers))
-    else:
-        st.info("Producer information not listed in TMDB.")
+    st.write(
+        ", ".join(producers) if producers else "Not listed in TMDB"
+    )
 
     # MUSIC
 
     st.markdown("### 🎵 Music Department")
 
     music_people = list(dict.fromkeys(
-        person.get("name")
-        for person in crew
-        if person.get("job") in [
+        p.get("name")
+        for p in crew
+        if p.get("job") in [
             "Original Music Composer",
             "Music",
             "Music Director"
-        ]
-        and person.get("name")
+        ] and p.get("name")
     ))
 
-    if music_people:
-        st.write(", ".join(music_people))
-    else:
-        st.info("Music information not listed in TMDB.")
+    st.write(
+        ", ".join(music_people) if music_people else "Not listed in TMDB"
+    )
 
-    # HERO
+    # HERO DETAILS
 
     st.markdown("### ⭐ Hero Details")
 
@@ -810,7 +783,7 @@ def show_movie_details(movie, hero):
         character or "Not listed in TMDB"
     )
 
-    # MAIN CAST
+    # CAST
 
     st.markdown("### 👥 Main Cast")
 
@@ -818,28 +791,24 @@ def show_movie_details(movie, hero):
 
         for actor in cast[:20]:
 
-            actor_name = actor.get("name") or "Name not listed"
+            name = actor.get("name") or "Name not listed"
 
-            actor_character = (
+            role = (
                 actor.get("character")
                 or "Character not listed"
             )
 
-            st.write(
-                f"**{actor_name}** — {actor_character}"
-            )
+            st.write(f"**{name}** — {role}")
 
     else:
-        st.info("Cast information not listed in TMDB.")
+        st.info("Cast not listed in TMDB.")
 
     st.caption(
-        "Cast and crew information is based on TMDB records. "
-        "TMDB does not always identify heroine and villain roles separately."
+        "Cast and crew details are based on TMDB records. "
+        "TMDB may not identify heroine and villain roles separately."
     )
 
-    st.caption(
-        "Movie information provided by The Movie Database (TMDB)."
-    )
+    st.caption("Movie information provided by TMDB.")
 
 
 # ==========================================
@@ -954,7 +923,7 @@ if "active_hero" in st.session_state:
 
     with st.spinner(f"Loading movies of {active_hero}..."):
 
-        movies = get_hero_movies(
+        movies, language_fallback = get_hero_movies(
             active_hero,
             active_language
         )
@@ -962,17 +931,20 @@ if "active_hero" in st.session_state:
     if not movies:
 
         st.warning(
-            "No matching movies found. "
-            "TMDB may not contain credits for this hero. "
-            "Try refreshing or selecting the hero again."
+            f"No movie credits were returned for {active_hero}. "
+            "Check the TMDB connection or actor record."
         )
 
     else:
 
-        movie_ids = [
-            movie["id"]
-            for movie in movies
-        ]
+        if language_fallback:
+            st.warning(
+                "TMDB did not return credits tagged with "
+                f"{active_language}. Showing available movie credits "
+                "instead; some may be from other languages."
+            )
+
+        movie_ids = [m["id"] for m in movies]
 
         if st.session_state.get("selected_movie_id") not in movie_ids:
             st.session_state["selected_movie_id"] = None
@@ -985,7 +957,7 @@ if "active_hero" in st.session_state:
         st.markdown(f"### ⭐ Movies of {active_hero}")
 
         st.caption(
-            "Select a  movie to see its poster and available details directly below it."
+            "Click any movie to see its poster and available details directly below it."
         )
 
         for movie in movies:
@@ -1023,8 +995,6 @@ if "active_hero" in st.session_state:
                 st.session_state["selected_movie_id"] = movie["id"]
                 st.rerun()
 
-            # DETAILS DIRECTLY BELOW SELECTED MOVIE
-
             if st.session_state["selected_movie_id"] == movie["id"]:
 
                 st.markdown(
@@ -1037,10 +1007,7 @@ if "active_hero" in st.session_state:
                     unsafe_allow_html=True
                 )
 
-                show_movie_details(
-                    movie,
-                    active_hero
-                )
+                show_movie_details(movie, active_hero)
 
                 st.markdown("</div>", unsafe_allow_html=True)
 
