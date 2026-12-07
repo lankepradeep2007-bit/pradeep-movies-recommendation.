@@ -71,10 +71,7 @@ KNOWN_HERO_IDS = {
     "Naga Chaitanya": 237052,
     "Nagarjuna": 149958,
     "Balakrishna": 150529
-"Kalyan Ram": [
-    "Nandamuri Kalyan Ram",
-    "Nandamuri Kalyanram"
-],
+
 }
 
 # =====================================================
