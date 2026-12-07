@@ -2,112 +2,161 @@
 import streamlit as st
 import requests
 
-# ---------------- PAGE SETTINGS ----------------
+# ==========================================
+# PAGE CONFIGURATION
+# ==========================================
 
 st.set_page_config(
-    page_title=" LANKE PRADEEP Movies World",
+    page_title="LANKE PRADEEP Movies Recommendation",
     page_icon="🎬",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="collapsed"
 )
 
-# ---------------- CUSTOM DESIGN ----------------
+# ==========================================
+# CUSTOM DESIGN
+# ==========================================
 
 st.markdown("""
 <style>
 .stApp {
-    background: linear-gradient(135deg,#10101c,#211b32);
+    background: linear-gradient(135deg, #080b14, #151525, #080b14);
     color: white;
 }
-.main .block-container {
+
+header[data-testid="stHeader"] {
+    background: transparent;
+}
+
+.block-container {
     padding-top: 1.5rem;
-    max-width: 1200px;
+    padding-bottom: 2rem;
+    max-width: 1250px;
 }
-h1, h2, h3 {
-    color: #f5c451 !important;
+
+.main-title {
+    text-align: center;
+    font-size: 42px;
+    font-weight: 900;
+    color: #f5c542;
+    letter-spacing: 2px;
+    margin-bottom: 5px;
 }
-.nav-title {
-    background: linear-gradient(100deg,#171728,#493047);
-    border: 1px solid #d6a844;
-    padding: 25px;
-    border-radius: 18px;
+
+.sub-title {
+    text-align: center;
+    color: #dddddd;
+    font-size: 17px;
+    margin-bottom: 30px;
+}
+
+.section-title {
+    color: #f5c542;
+    font-size: 25px;
+    font-weight: bold;
+    margin-top: 20px;
+}
+
+.movie-title {
+    color: #f5c542;
+    font-size: 20px;
+    font-weight: bold;
+}
+
+.hero-box {
+    background: #191c2c;
+    border: 1px solid #34384c;
+    border-radius: 15px;
+    padding: 22px;
     text-align: center;
     margin-bottom: 20px;
 }
-.nav-title h1 {
-    color: #ffd166 !important;
-    margin: 0;
+
+.footer {
+    text-align: center;
+    color: #aaaaaa;
+    padding: 25px;
+    border-top: 1px solid #333;
+    margin-top: 40px;
 }
-.nav-title p {
-    color: white;
-    margin: 8px 0 0;
-}
-div[role="radiogroup"] {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-}
-div[role="radiogroup"] label {
-    background: #302941;
-    padding: 10px 18px;
-    border-radius: 12px;
-    border: 1px solid #bd954a;
-}
-.stButton button {
-    background: linear-gradient(90deg,#b52b35,#e29b35);
-    color: white;
+
+.stButton > button {
+    background: linear-gradient(90deg, #d6a629, #f5d36a);
+    color: #101010;
     border: none;
-    border-radius: 12px;
+    border-radius: 10px;
     font-weight: bold;
-    min-height: 45px;
+    min-height: 42px;
 }
-.stButton button:hover {
-    border: 1px solid #ffd166;
-    color: white;
+
+.stButton > button:hover {
+    background: #ffffff;
+    color: #111111;
 }
-div[data-testid="stExpander"] {
-    background: #252238;
-    border: 1px solid #92713b;
-    border-radius: 12px;
+
+div[data-baseweb="select"] {
+    border-radius: 10px;
 }
+
 </style>
 """, unsafe_allow_html=True)
 
-# ---------------- HERO DATABASE ----------------
+
+# ==========================================
+# HERO LIST
+# ==========================================
 
 HEROES = {
     "Telugu": [
-        "Prabhas", "Allu Arjun", "Jr NTR", "Ram Charan",
-        "Mahesh Babu", "Pawan Kalyan", "Chiranjeevi",
-        "Nani", "Vijay Deverakonda", "Ravi Teja",
-        "Nagarjuna", "Venkatesh", "Ram Pothineni",
-        "Naga Chaitanya", "Balakrishna"
+        "Prabhas",
+        "Allu Arjun",
+        "Jr NTR",
+        "Ram Charan",
+        "Mahesh Babu",
+        "Pawan Kalyan",
+        "Chiranjeevi",
+        "Nani",
+        "Vijay Deverakonda",
+        "Ravi Teja",
+        "Nagarjuna",
+        "Venkatesh",
+        "Ram Pothineni",
+        "Naga Chaitanya",
+        "Balakrishna"
     ],
+
     "Hindi": [
-        "Shah Rukh Khan", "Salman Khan", "Aamir Khan",
-        "Hrithik Roshan", "Akshay Kumar", "Ranbir Kapoor",
-        "Ranveer Singh", "Ajay Devgn", "Varun Dhawan",
-        "Tiger Shroff", "Kartik Aaryan", "Shahid Kapoor",
-        "Saif Ali Khan", "Sanjay Dutt"
+        "Shah Rukh Khan",
+        "Salman Khan",
+        "Aamir Khan",
+        "Hrithik Roshan",
+        "Akshay Kumar",
+        "Ranbir Kapoor",
+        "Ranveer Singh",
+        "Ajay Devgn",
+        "Varun Dhawan",
+        "Tiger Shroff",
+        "Kartik Aaryan",
+        "Shahid Kapoor",
+        "Saif Ali Khan",
+        "Sanjay Dutt"
     ]
 }
+
 
 LANGUAGE_CODES = {
     "Telugu": "te",
     "Hindi": "hi"
 }
 
-# Verified heroine/villain records can be added here.
-# Format:
-# VERIFIED_ROLES = {
-#     12345: {
-#         "heroine": ("Actress", "Character"),
-#         "villain": ("Actor", "Character")
-#     }
-# }
 
-VERIFIED_ROLES = {}
+# ==========================================
+# TMDB API
+# ==========================================
 
-# ---------------- TMDB API ----------------
+BASE_URL = "https://api.themoviedb.org/3"
+IMAGE_URL = "https://image.tmdb.org/t/p/w500"
+
 
 def get_api_key():
     try:
@@ -116,266 +165,529 @@ def get_api_key():
         return None
 
 
-def api_get(endpoint, params):
-    response = requests.get(
-        "https://api.themoviedb.org/3/" + endpoint,
-        params=params,
-        timeout=25
-    )
-    response.raise_for_status()
-    return response.json()
+def api_get(endpoint, params=None):
+    api_key = get_api_key()
+
+    if not api_key:
+        return None
+
+    if params is None:
+        params = {}
+
+    params["api_key"] = api_key
+
+    try:
+        response = requests.get(
+            BASE_URL + endpoint,
+            params=params,
+            timeout=20
+        )
+
+        response.raise_for_status()
+        return response.json()
+
+    except requests.RequestException:
+        return None
 
 
-@st.cache_data(ttl=3600)
-def search_person(api_key, hero):
+# ==========================================
+# SEARCH ACTOR
+# ==========================================
+
+@st.cache_data(ttl=86400)
+def search_person(hero_name):
+
     data = api_get(
-        "search/person",
+        "/search/person",
         {
-            "api_key": api_key,
-            "query": hero
+            "query": hero_name,
+            "include_adult": False
         }
     )
-    results = data.get("results", [])
-    return results[0] if results else None
+
+    if not data or not data.get("results"):
+        return None
+
+    results = data["results"]
+
+    exact_matches = [
+        person for person in results
+        if person.get("name", "").lower() == hero_name.lower()
+    ]
+
+    if exact_matches:
+        return exact_matches[0]["id"]
+
+    return results[0]["id"]
 
 
-@st.cache_data(ttl=3600)
-def get_movies(api_key, person_id, language):
+# ==========================================
+# GET HERO MOVIES
+# ==========================================
+
+@st.cache_data(ttl=86400)
+def get_hero_movies(hero_name, language):
+
+    person_id = search_person(hero_name)
+
+    if not person_id:
+        return []
+
     data = api_get(
-        f"person/{person_id}/movie_credits",
-        {"api_key": api_key}
+        f"/person/{person_id}/movie_credits"
     )
 
-    movies = {}
+    if not data:
+        return []
 
-    for movie in data.get("cast", []):
-        if movie.get("original_language") != language:
+    movies = data.get("cast", [])
+    selected_movies = []
+    seen_ids = set()
+
+    required_language = LANGUAGE_CODES[language]
+
+    for movie in movies:
+
+        movie_id = movie.get("id")
+
+        if not movie_id or movie_id in seen_ids:
             continue
 
-        if not movie.get("release_date"):
+        # Original language filter
+        if movie.get("original_language") != required_language:
             continue
 
-        character = movie.get("character", "")
+        # Release date
+        release_date = movie.get("release_date", "")
+
+        if not release_date:
+            continue
 
         # Exclude voice-only credits
+        character = movie.get("character", "")
+
         if "voice" in character.lower():
             continue
 
-        # Exclude higher billing-order credits only.
-        # This is a candidate filter, not proof of a lead role.
-        if movie.get("order", 999) > 2:
+        # Rough lead-role filter.
+        # TMDB billing order is not proof of a main-hero role.
+        cast_order = movie.get("order", 999)
+
+        if cast_order > 2:
             continue
 
-        movies[movie["id"]] = movie
+        seen_ids.add(movie_id)
+        selected_movies.append(movie)
 
-    return sorted(
-        movies.values(),
+    selected_movies.sort(
         key=lambda x: x.get("release_date", ""),
         reverse=True
     )
 
+    return selected_movies
 
-@st.cache_data(ttl=3600)
-def get_movie_details(api_key, movie_id):
+
+# ==========================================
+# GET MOVIE DETAILS
+# ==========================================
+
+@st.cache_data(ttl=86400)
+def get_movie_details(movie_id):
+
     return api_get(
-        f"movie/{movie_id}",
+        f"/movie/{movie_id}",
         {
-            "api_key": api_key,
             "append_to_response": "credits"
         }
     )
 
-# ---------------- MOVIE DETAILS ----------------
 
-def show_details(api_key, movie, hero):
-    details = get_movie_details(api_key, movie["id"])
+# ==========================================
+# DISPLAY MOVIE DETAILS
+# ==========================================
 
-    cast = details.get("credits", {}).get("cast", [])
-    roles = VERIFIED_ROLES.get(movie["id"], {})
+def show_movie_details(movie, hero_name):
 
-    st.markdown("### ⭐ HERO")
-    st.write("**Actor:**", hero)
-    st.write(
-        "**Character:**",
-        movie.get("character") or "Not available"
-    )
+    movie_id = movie["id"]
 
-    st.markdown("### 🌸 HEROINE")
+    details = get_movie_details(movie_id)
 
-    heroine = roles.get("heroine")
+    if not details:
+        st.warning("Movie details are temporarily unavailable.")
+        return
 
-    if heroine:
-        st.write("**Actress:**", heroine[0])
-        st.write("**Character:**", heroine[1])
-    else:
-        st.info("Heroine role not verified.")
+    credits = details.get("credits", {})
+    cast = credits.get("cast", [])
 
-        female_cast = [
-            person for person in cast
-            if person.get("gender") == 1
-        ]
+    st.markdown("### 🎬 Movie Information")
 
-        for person in female_cast[:5]:
-            st.write(
-                f"• {person.get('name')} — "
-                f"{person.get('character') or 'Not available'}"
+    col1, col2 = st.columns([1, 2])
+
+    with col1:
+
+        poster = details.get("poster_path")
+
+        if poster:
+            st.image(
+                IMAGE_URL + poster,
+                use_container_width=True
             )
+        else:
+            st.info("Poster not available")
 
-    st.markdown("### 🦹 VILLAIN")
+    with col2:
 
-    villain = roles.get("villain")
-
-    if villain:
-        st.write("**Actor:**", villain[0])
-        st.write("**Character:**", villain[1])
-    else:
-        st.info("Villain role not verified.")
-
-    st.markdown("### 🎭 OTHER CAST")
-
-    for person in cast[:15]:
-        st.write(
-            f"• {person.get('name', 'Unknown')} — "
-            f"{person.get('character') or 'Not available'}"
+        st.markdown(
+            f"<div class='movie-title'>{details.get('title', 'Unknown')}</div>",
+            unsafe_allow_html=True
         )
 
-# ---------------- NAVIGATION ----------------
+        st.write(
+            "**Release Date:**",
+            details.get("release_date", "Not available")
+        )
 
-st.markdown("""
-<div class="nav-title">
-<h1>🎬 LANKE PRADEEP MOVIES WORLD</h1>
-<p>Discover Your Favourite Heroes and Their Cinema 🍿</p>
-</div>
-""", unsafe_allow_html=True)
+        st.write(
+            "**Original Language:**",
+            details.get("original_language", "Unknown").upper()
+        )
 
-page = st.radio(
+        st.write(
+            "**Runtime:**",
+            str(details.get("runtime") or "Not available") +
+            (" minutes" if details.get("runtime") else "")
+        )
+
+        st.write(
+            "**Rating:**",
+            str(details.get("vote_average", "Not available"))
+        )
+
+        st.write(
+            "**Overview:**",
+            details.get("overview") or "Description not available."
+        )
+
+    st.divider()
+
+    # Hero information
+    st.markdown("### ⭐ Hero Information")
+
+    st.write("**Hero:**", hero_name)
+
+    hero_credits = [
+        person for person in cast
+        if person.get("name", "").lower() == hero_name.lower()
+    ]
+
+    if hero_credits:
+        st.write(
+            "**Character:**",
+            hero_credits[0].get("character") or "Not available"
+        )
+    else:
+        st.write("**Character:** Not available in TMDB cast data")
+
+    # Female cast candidates
+    st.markdown("### 👩 Female Cast")
+
+    female_cast = [
+        person for person in cast
+        if person.get("gender") == 1
+    ]
+
+    if female_cast:
+
+        for person in female_cast[:10]:
+            st.write(
+                f"• {person.get('name', 'Unknown')} "
+                f"— {person.get('character') or 'Role unavailable'}"
+            )
+
+        st.caption(
+            "These are female cast members, not necessarily verified heroines."
+        )
+
+    else:
+        st.write("Female cast information not available.")
+
+    # Male cast candidates
+    st.markdown("### 👨 Other Male Cast")
+
+    male_cast = [
+        person for person in cast
+        if person.get("gender") == 2
+        and person.get("name", "").lower() != hero_name.lower()
+    ]
+
+    if male_cast:
+
+        for person in male_cast[:12]:
+            st.write(
+                f"• {person.get('name', 'Unknown')} "
+                f"— {person.get('character') or 'Role unavailable'}"
+            )
+
+        st.caption(
+            "TMDB does not reliably identify which cast member is the villain."
+        )
+
+    else:
+        st.write("Other male cast information not available.")
+
+
+# ==========================================
+# HEADER
+# ==========================================
+
+st.markdown(
+    "<div class='main-title'>🎬 LANKE PRADEEP MOVIES</div>",
+    unsafe_allow_html=True
+)
+
+st.markdown(
+    "<div class='sub-title'>YOUR CINEMA. YOUR STARS.</div>",
+    unsafe_allow_html=True
+)
+
+
+# ==========================================
+# NAVIGATION BAR
+# ==========================================
+
+navigation = st.radio(
     "Navigation",
     [
         "🏠 Home",
-        "🎥 Telugu Movies",
-        "🎞 Hindi Movies"
+        "🎥 Telugu Cinema",
+        "🎞 Hindi Cinema"
     ],
     horizontal=True,
     label_visibility="collapsed"
 )
 
-if page == "🏠 Home":
-    st.markdown("## 🍿 Welcome to Movie World!")
+
+# ==========================================
+# HOME PAGE
+# ==========================================
+
+if navigation == "🏠 Home":
+
+    st.markdown(
+        """
+        <div class="hero-box">
+            <h1 style="color:#f5c542;">
+                WELCOME TO LANKE PRADEEP MOVIES
+            </h1>
+            <h3>Discover movies of your favourite heroes!</h3>
+            <p>
+                Explore Telugu and Hindi cinema, discover movie posters,
+                release years and cast information.
+            </p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.markdown("## 🌟 Explore Cinema")
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.markdown("### 🎥 Telugu Cinema")
+        st.image(
+            "https://placehold.co/600x350/17172a/f5c542?text=TELUGU+CINEMA",
+            use_container_width=True
+        )
+        st.write("Explore your favourite Telugu heroes and movies.")
+
+    with col2:
+        st.markdown("### 🎞 Hindi Cinema")
+        st.image(
+            "https://placehold.co/600x350/17172a/f5c542?text=HINDI+CINEMA",
+            use_container_width=True
+        )
+        st.write("Explore your favourite Hindi heroes and movies.")
+
+    st.markdown("## ✨ Project Features")
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.info("🎭 29 Heroes")
+    col2.info("🎬 Movie Posters")
+    col3.info("⭐ Cast Information")
+
+    st.markdown(
+        """
+        <div class="hero-box">
+            <h3 style="color:#f5c542;">How to use?</h3>
+            <p>1. Select Telugu Cinema or Hindi Cinema.</p>
+            <p>2. Choose your favourite hero.</p>
+            <p>3. Tap Explore Movies.</p>
+            <p>4. Select a movie to see its details.</p>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+
+# ==========================================
+# TELUGU / HINDI CINEMA PAGE
+# ==========================================
+
+else:
+
+    if "Telugu" in navigation:
+        language = "Telugu"
+        page_title = "🎥 TELUGU CINEMA"
+    else:
+        language = "Hindi"
+        page_title = "🎞 HINDI CINEMA"
+
+    st.markdown(
+        f"<div class='section-title'>{page_title}</div>",
+        unsafe_allow_html=True
+    )
+
     st.write(
-        "Explore Telugu and Hindi movies of your favourite heroes."
+        f"Discover {language} movies of your favourite heroes."
     )
 
-    st.info(
-        "Choose Telugu Movies or Hindi Movies from the navigation bar."
+    selected_hero = st.selectbox(
+        "⭐ Select Your Favourite Hero",
+        HEROES[language]
     )
 
-    st.markdown("### 🌟 Explore Cinema")
-    st.write("🎥 Telugu Cinema")
-    st.write("🎞 Hindi Cinema")
-    st.write("⭐ Hero movie recommendations")
-    st.stop()
-
-language = (
-    "Telugu" if page == "🎥 Telugu Movies"
-    else "Hindi"
-)
-
-# ---------------- HERO SELECTION ----------------
-
-st.markdown(f"## 🌟 {language} Cinema")
-
-hero = st.selectbox(
-    "⭐ Select Your Favourite Hero",
-    HEROES[language]
-)
-
-api_key = get_api_key()
-
-if not api_key:
-    st.error(
-        "TMDB API key missing. Add TMDB_API_KEY in "
-        "Streamlit Settings → Secrets."
+    st.markdown(
+        f"""
+        <div class="hero-box">
+            <h2 style="color:#f5c542;">{selected_hero}</h2>
+            <p>Explore the movie collection</p>
+        </div>
+        """,
+        unsafe_allow_html=True
     )
-    st.stop()
 
-# ---------------- RECOMMEND MOVIES ----------------
+    if st.button("🎬 EXPLORE MOVIES", use_container_width=True):
 
-if st.button(
-    "🎬 SHOW MY HERO MOVIES",
-    use_container_width=True
-):
-    try:
-        with st.spinner("Searching movie records..."):
+        with st.spinner(
+            f"Loading {selected_hero} movies..."
+        ):
 
-            person = search_person(api_key, hero)
-
-            if not person:
-                st.warning("Hero not found.")
-                st.stop()
-
-            movies = get_movies(
-                api_key,
-                person["id"],
-                LANGUAGE_CODES[language]
+            movies = get_hero_movies(
+                selected_hero,
+                language
             )
 
-        if not movies:
-            st.warning("No matching movie records found.")
+        if movies:
 
-        else:
             st.success(
-                f"{len(movies)} possible main-cast records found!"
+                f"Found {len(movies)} matching TMDB records."
             )
 
-            st.markdown("## 🎥 MOVIE COLLECTION")
+            st.caption(
+                "This is a TMDB-based list, not a guaranteed complete "
+                "or manually verified filmography. The lead-role filter "
+                "uses billing order as an estimate."
+            )
 
-            for movie in movies:
-                title = movie.get("title", "Unknown Movie")
-                year = movie.get("release_date", "")[:4]
+            st.markdown("## 🎞 Movie Collection")
+
+            for index, movie in enumerate(movies):
+
+                title = movie.get(
+                    "title",
+                    "Unknown Movie"
+                )
+
+                release_date = movie.get(
+                    "release_date",
+                    ""
+                )
+
+                year = (
+                    release_date[:4]
+                    if release_date
+                    else "Year unknown"
+                )
+
+                character = movie.get(
+                    "character",
+                    "Not available"
+                )
 
                 with st.expander(
                     f"🎬 {title} ({year})"
                 ):
 
-                    poster = movie.get("poster_path")
+                    col1, col2 = st.columns([1, 2])
 
-                    if poster:
-                        st.image(
-                            "https://image.tmdb.org/t/p/w500"
-                            + poster,
-                            width=190
+                    with col1:
+
+                        poster_path = movie.get(
+                            "poster_path"
                         )
 
-                    st.write(
-                        "**Release Date:**",
-                        movie.get("release_date", "Not available")
+                        if poster_path:
+
+                            st.image(
+                                IMAGE_URL + poster_path,
+                                use_container_width=True
+                            )
+
+                        else:
+                            st.info("Poster not available")
+
+                    with col2:
+
+                        st.markdown(
+                            f"<div class='movie-title'>{title}</div>",
+                            unsafe_allow_html=True
+                        )
+
+                        st.write("**Year:**", year)
+
+                        st.write(
+                            "**Hero:**",
+                            selected_hero
+                        )
+
+                        st.write(
+                            "**Character:**",
+                            character
+                        )
+
+                        st.write(
+                            "**Language:**",
+                            language
+                        )
+
+                    st.divider()
+
+                    show_movie_details(
+                        movie,
+                        selected_hero
                     )
 
-                    st.write(
-                        "**Credited Character:**",
-                        movie.get("character") or "Not available"
-                    )
+        else:
 
-                    try:
-                        show_details(api_key, movie, hero)
-                    except requests.exceptions.RequestException:
-                        st.warning("Movie cast details unavailable.")
+            st.warning(
+                "No matching movie records found. "
+                "TMDB may not have this hero's complete filmography."
+            )
 
-    except requests.exceptions.RequestException:
-        st.error(
-            "TMDB connection error. Check your internet connection."
-        )
 
-    except Exception as error:
-        st.error(f"Something went wrong: {error}")
-
-# ---------------- FOOTER ----------------
-
-st.divider()
+# ==========================================
+# FOOTER
+# ==========================================
 
 st.markdown(
-    "<center>🎬 Created by LANKE PRADEEP| AI & ML Project</center>",
+    """
+    <div class="footer">
+        <h3 style="color:#f5c542;">🎬 LANKE PRADEEP MOVIES WORLD</h3>
+        <p>Created by LANKE PRADEEP| AI & ML Project</p>
+        <p>Telugu Cinema • Hindi Cinema • Movie Recommendations</p>
+    </div>
+    """,
     unsafe_allow_html=True
 )
-
-st.caption("Movie information provided by TMDB.")
