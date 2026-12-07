@@ -1,13 +1,14 @@
 
 import streamlit as st
 import requests
+import textwrap
 
 # ==========================================
 # PAGE CONFIGURATION
 # ==========================================
 
 st.set_page_config(
-    page_title="LANKE PRADEEP MOVIES",
+    page_title="LANKEPRADEEP MOVIES",
     page_icon="🎬",
     layout="wide",
     initial_sidebar_state="collapsed"
@@ -53,10 +54,11 @@ header[data-testid="stHeader"] {
 
 .welcome-title {
     text-align: center;
-    font-size: clamp(13px, 4vw, 34px);
+    font-size: clamp(12px, 3.5vw, 34px);
     font-weight: 900;
     color: #f5c542;
     white-space: nowrap;
+    margin-bottom: 18px;
 }
 
 .section-title {
@@ -151,7 +153,6 @@ HEROES = {
         "Sanjay Dutt"
     ]
 }
-
 
 LANGUAGE_CODES = {
     "Telugu": "te",
@@ -264,24 +265,21 @@ def get_hero_movies(hero_name, language):
         if not movie_id or movie_id in seen_ids:
             continue
 
-        # Original language filter
         if movie.get("original_language") != required_language:
             continue
 
-        # Release date
         release_date = movie.get("release_date", "")
 
         if not release_date:
             continue
 
-        # Exclude voice-only credits
         character = movie.get("character", "")
 
         if "voice" in character.lower():
             continue
 
-        # Rough lead-role filter.
-        # TMDB billing order is not proof of main-hero role.
+        # Approximate lead-role filter.
+        # TMDB billing order is not proof of a main-hero role.
         cast_order = movie.get("order", 999)
 
         if cast_order > 2:
@@ -320,7 +318,6 @@ def get_movie_details(movie_id):
 def show_movie_details(movie, hero_name):
 
     movie_id = movie["id"]
-
     details = get_movie_details(movie_id)
 
     if not details:
@@ -381,9 +378,7 @@ def show_movie_details(movie, hero_name):
 
     st.divider()
 
-    # Hero information
     st.markdown("### ⭐ Hero Information")
-
     st.write("**Hero:**", hero_name)
 
     hero_credits = [
@@ -399,7 +394,6 @@ def show_movie_details(movie, hero_name):
     else:
         st.write("**Character:** Not available in TMDB cast data")
 
-    # Female cast candidates
     st.markdown("### 👩 Female Cast")
 
     female_cast = [
@@ -422,7 +416,6 @@ def show_movie_details(movie, hero_name):
     else:
         st.write("Female cast information not available.")
 
-    # Male cast candidates
     st.markdown("### 👨 Other Male Cast")
 
     male_cast = [
@@ -484,23 +477,21 @@ navigation = st.radio(
 
 if navigation == "🏠 Home":
 
+    welcome_html = textwrap.dedent("""
+    <div class="hero-box">
+        <h2 class="welcome-title">
+            WELCOME TO LANKEPRADEEP MOVIES
+        </h2>
+        <h3>Discover movies of your favourite heroes!</h3>
+        <p>
+            Explore Telugu and Hindi cinema, discover movie posters,
+            release years and cast information.
+        </p>
+    </div>
+    """)
+
     st.markdown(
-        """
-        <div class="hero-box">
-
-            <div class="welcome-title">
-                WELCOME TO LANKE PRADEEP MOVIES
-            </div>
-
-            <h3>Discover movies of your favourite heroes!</h3>
-
-            <p>
-                Explore Telugu and Hindi cinema, discover movie posters,
-                release years and cast information.
-            </p>
-
-        </div>
-        """,
+        welcome_html,
         unsafe_allow_html=True
     )
 
@@ -532,16 +523,18 @@ if navigation == "🏠 Home":
     col2.info("🎬 Movie Posters")
     col3.info("⭐ Cast Information")
 
+    instructions_html = textwrap.dedent("""
+    <div class="hero-box">
+        <h3 style="color:#f5c542;">How to use?</h3>
+        <p>1. Select Telugu Cinema or Hindi Cinema.</p>
+        <p>2. Choose your favourite hero.</p>
+        <p>3. Tap Explore Movies.</p>
+        <p>4. Select a movie to see its details.</p>
+    </div>
+    """)
+
     st.markdown(
-        """
-        <div class="hero-box">
-            <h3 style="color:#f5c542;">How to use?</h3>
-            <p>1. Select Telugu Cinema or Hindi Cinema.</p>
-            <p>2. Choose your favourite hero.</p>
-            <p>3. Tap Explore Movies.</p>
-            <p>4. Select a movie to see its details.</p>
-        </div>
-        """,
+        instructions_html,
         unsafe_allow_html=True
     )
 
@@ -573,13 +566,15 @@ else:
         HEROES[language]
     )
 
+    hero_html = textwrap.dedent(f"""
+    <div class="hero-box">
+        <h2 style="color:#f5c542;">{selected_hero}</h2>
+        <p>Explore the movie collection</p>
+    </div>
+    """)
+
     st.markdown(
-        f"""
-        <div class="hero-box">
-            <h2 style="color:#f5c542;">{selected_hero}</h2>
-            <p>Explore the movie collection</p>
-        </div>
-        """,
+        hero_html,
         unsafe_allow_html=True
     )
 
@@ -608,7 +603,7 @@ else:
 
             st.markdown("## 🎞 Movie Collection")
 
-            for index, movie in enumerate(movies):
+            for movie in movies:
 
                 title = movie.get(
                     "title",
@@ -661,21 +656,9 @@ else:
                         )
 
                         st.write("**Year:**", year)
-
-                        st.write(
-                            "**Hero:**",
-                            selected_hero
-                        )
-
-                        st.write(
-                            "**Character:**",
-                            character
-                        )
-
-                        st.write(
-                            "**Language:**",
-                            language
-                        )
+                        st.write("**Hero:**", selected_hero)
+                        st.write("**Character:**", character)
+                        st.write("**Language:**", language)
 
                     st.divider()
 
@@ -696,13 +679,15 @@ else:
 # FOOTER
 # ==========================================
 
+footer_html = textwrap.dedent("""
+<div class="footer">
+    <h3 style="color:#f5c542;">🎬 LANKEPRADEEP MOVIES</h3>
+    <p>Created by Pradeep | AI & ML Project</p>
+    <p>Telugu Cinema • Hindi Cinema • Movie Recommendations</p>
+</div>
+""")
+
 st.markdown(
-    """
-    <div class="footer">
-        <h3 style="color:#f5c542;">🎬 LANKE PRADEEP MOVIES</h3>
-        <p>Created by LANKE PRADEEP| AI & ML Project</p>
-        <p>Telugu Cinema • Hindi Cinema • Movie Recommendations</p>
-    </div>
-    """,
+    footer_html,
     unsafe_allow_html=True
 )
