@@ -985,7 +985,7 @@ if "active_hero" in st.session_state:
         st.markdown(f"### ⭐ Movies of {active_hero}")
 
         st.caption(
-            "Select a movie to see its poster and available details directly below it."
+            "Select a  movie to see its poster and available details directly below it."
         )
 
         for movie in movies:
