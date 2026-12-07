@@ -477,7 +477,7 @@ if navigation == "🏠 Home":
         """
         <div class="hero-box">
             <h1 style="color:#f5c542;">
-                WELCOME TO PRADEEP MOVIES
+                WELCOME TO LANKE PRADEEP MOVIES
             </h1>
             <h3>Discover movies of your favourite heroes!</h3>
             <p>
@@ -684,7 +684,7 @@ else:
 st.markdown(
     """
     <div class="footer">
-        <h3 style="color:#f5c542;">🎬 PRADEEP MOVIES WORLD</h3>
+        <h3 style="color:#f5c542;">🎬 LANKE PRADEEP MOVIES WORLD</h3>
         <p>Created by LANKE PRADEEP | AI & ML Project</p>
         <p>Telugu Cinema • Hindi Cinema • Movie Recommendations</p>
     </div>
