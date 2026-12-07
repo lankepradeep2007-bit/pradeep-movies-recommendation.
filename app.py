@@ -191,8 +191,6 @@ TELUGU_HEROINES = [
     "Aishwarya Rajesh",
     "Amala Akkineni",
     "Soundarya",
-
-    # NEW HEROINES
     "Anupama Parameswaran",
     "Bhagyashri Borse"
 ]
@@ -243,17 +241,10 @@ HEROINE_ALIASES = {
     "Aishwarya Rai Bachchan": ["Aishwarya Rai"],
     "Kareena Kapoor": ["Kareena Kapoor Khan"],
     "Priyanka Chopra": ["Priyanka Chopra Jonas"],
-
-    # NEW HEROINES - SEARCH ALIASES
-    "Anupama Parameswaran": [
-        "Anupama Parameshwaran"
-    ],
-    "Bhagyashri Borse": [
-        "Bhagyasri Borse"
-    ]
+    "Anupama Parameswaran": ["Anupama Parameshwaran"],
+    "Bhagyashri Borse": ["Bhagyasri Borse"]
 }
 
-# Add verified villain details here if desired.
 VILLAIN_OVERRIDES = {}
 
 # =====================================================
@@ -274,7 +265,7 @@ for key, value in defaults.items():
         st.session_state[key] = value
 
 # =====================================================
-# CINEMATIC DESIGN - ORIGINAL BLACK AND GOLD
+# ORIGINAL BLACK AND GOLD DESIGN
 # =====================================================
 
 st.markdown("""
@@ -439,7 +430,7 @@ div[data-testid="stRadio"] label {
 """, unsafe_allow_html=True)
 
 # =====================================================
-# TMDB REQUEST - ENGLISH
+# TMDB REQUEST
 # =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -507,13 +498,10 @@ def get_english_title(movie_id):
             if alternative and not is_non_english_script(alternative):
                 return alternative
 
-    if title and not is_non_english_script(title):
-        return title
-
     return "English title unavailable"
 
 # =====================================================
-# PERSON SEARCH - BETTER NAME MATCHING
+# PERSON SEARCH
 # =====================================================
 
 @st.cache_data(ttl=86400, show_spinner=False)
@@ -547,10 +535,10 @@ def search_person_id(person_name, aliases_tuple=()):
     if not all_results:
         return None
 
-    unique = {}
-
-    for person in all_results:
-        unique[person["id"]] = person
+    unique = {
+        person["id"]: person
+        for person in all_results
+    }
 
     all_results = list(unique.values())
 
@@ -590,7 +578,7 @@ def find_hero(hero_name):
     return search_person_id(hero_name, aliases)
 
 # =====================================================
-# MAIN HERO MOVIES
+# HERO MOVIES
 # =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -695,7 +683,7 @@ def get_category_movies(category, language):
     return movies
 
 # =====================================================
-# GET DIRECTOR / HEROINE MOVIES
+# DIRECTOR / HEROINE MOVIES
 # =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -757,7 +745,7 @@ def get_person_movies(person_id, language, person_type):
     return result
 
 # =====================================================
-# MOVIE DETAILS
+# MOVIE DETAILS WITH HEROINE PHOTOS
 # =====================================================
 
 def show_movie_details(movie_id):
@@ -832,7 +820,7 @@ def show_movie_details(movie_id):
 
     with col2:
 
-        st.markdown(f"### {title}")
+        st.markdown(f"### {html.escape(title)}")
         st.write("**Year:**", year)
         st.write("**Rating:** ⭐", rating_text)
         st.write("**Release date:**", release_date)
@@ -844,6 +832,7 @@ def show_movie_details(movie_id):
         "<h3 class='detail-heading'>MOVIE STORY</h3>",
         unsafe_allow_html=True
     )
+
     st.write(overview)
 
     credits = details.get("credits", {})
@@ -854,6 +843,8 @@ def show_movie_details(movie_id):
     )
 
     crew = credits.get("crew", [])
+
+    # DIRECTOR
 
     directors = [
         p.get("name")
@@ -867,6 +858,10 @@ def show_movie_details(movie_id):
     )
 
     st.write(", ".join(directors) if directors else "Not available")
+
+    # =================================================
+    # HEROINE PHOTOS
+    # =================================================
 
     heroines = [
         p for p in cast
@@ -884,11 +879,31 @@ def show_movie_details(movie_id):
 
             name = person.get("name", "Unknown")
             character = person.get("character") or "Character unavailable"
+            profile = person.get("profile_path")
 
-            st.write(f"**{name}** — {character}")
+            image_col, info_col = st.columns([1, 2])
+
+            with image_col:
+
+                if profile:
+                    st.image(
+                        IMAGE_URL + "w500" + profile,
+                        use_container_width=True
+                    )
+                else:
+                    st.info("Heroine photo unavailable.")
+
+            with info_col:
+
+                st.markdown(f"### {html.escape(name)}")
+                st.write("**Character:**", character)
+
+            st.markdown("---")
 
     else:
         st.write("Heroine information not available.")
+
+    # MAIN CAST
 
     st.markdown(
         "<h3 class='detail-heading'>MAIN CAST & CHARACTERS</h3>",
@@ -907,6 +922,8 @@ def show_movie_details(movie_id):
     else:
         st.write("Cast information not available.")
 
+    # VILLAIN
+
     st.markdown(
         "<h3 class='detail-heading'>VILLAIN / ANTAGONIST</h3>",
         unsafe_allow_html=True
@@ -921,6 +938,8 @@ def show_movie_details(movie_id):
             "TMDB does not reliably identify the villain. "
             "Check the supporting cast and character names above."
         )
+
+    # OTHER CREW
 
     crew_jobs = [
         ("Music Director", ["Original Music Composer", "Music"]),
@@ -1025,7 +1044,7 @@ def show_movies(movies, key_prefix):
             show_movie_details(movie_id)
 
 # =====================================================
-# HEADER - ORIGINAL DESIGN
+# HEADER
 # =====================================================
 
 st.html("""
@@ -1069,7 +1088,7 @@ if language != st.session_state.selected_language:
     st.rerun()
 
 # =====================================================
-# NAVIGATION - FIVE SECTIONS
+# NAVIGATION
 # =====================================================
 
 navigation = st.radio(
@@ -1303,7 +1322,7 @@ elif navigation == "🌟 HEROINES":
         )
 
 # =====================================================
-# FOOTER - ORIGINAL DESIGN
+# FOOTER
 # =====================================================
 
 st.html("""
