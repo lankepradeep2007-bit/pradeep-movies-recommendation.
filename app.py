@@ -15,7 +15,7 @@ st.set_page_config(
 )
 
 # =====================================================
-# TMDB API KEY
+# TMDB API
 # =====================================================
 
 try:
@@ -27,7 +27,7 @@ BASE_URL = "https://api.themoviedb.org/3"
 IMAGE_URL = "https://image.tmdb.org/t/p/"
 
 # =====================================================
-# HERO LISTS
+# ALL TELUGU HEROES - 30
 # =====================================================
 
 TELUGU_HEROES = [
@@ -62,6 +62,10 @@ TELUGU_HEROES = [
     "Sudheer Babu",
     "Kalyan Ram"
 ]
+
+# =====================================================
+# ALL HINDI HEROES - 14
+# =====================================================
 
 HINDI_HEROES = [
     "Shah Rukh Khan",
@@ -141,7 +145,7 @@ for key, value in defaults.items():
         st.session_state[key] = value
 
 # =====================================================
-# CINEMATIC DESIGN
+# CINEMATIC LUXURY DESIGN
 # =====================================================
 
 st.markdown("""
@@ -314,7 +318,7 @@ div[data-testid="stRadio"] label {
 """, unsafe_allow_html=True)
 
 # =====================================================
-# TMDB API FUNCTION
+# TMDB REQUEST
 # =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -347,7 +351,7 @@ def tmdb_get(endpoint, params=None):
         return {}
 
 # =====================================================
-# FIND HERO
+# FIND HERO PERSON ID
 # =====================================================
 
 @st.cache_data(ttl=86400, show_spinner=False)
@@ -356,10 +360,10 @@ def find_hero(hero_name):
     if hero_name in KNOWN_HERO_IDS:
         return KNOWN_HERO_IDS[hero_name]
 
-    names = [hero_name]
-    names.extend(HERO_ALIASES.get(hero_name, []))
+    search_names = [hero_name]
+    search_names.extend(HERO_ALIASES.get(hero_name, []))
 
-    for name in names:
+    for name in search_names:
 
         data = tmdb_get(
             "/search/person",
@@ -371,13 +375,31 @@ def find_hero(hero_name):
 
         results = data.get("results", [])
 
-        if results:
-            return results[0].get("id")
+        if not results:
+            continue
+
+        # Prefer an exact matching person name
+        normalized_query = name.lower().replace(".", "").strip()
+
+        for person in results:
+
+            person_name = (
+                person.get("name", "")
+                .lower()
+                .replace(".", "")
+                .strip()
+            )
+
+            if person_name == normalized_query:
+                return person.get("id")
+
+        # Use first search result if no exact match
+        return results[0].get("id")
 
     return None
 
 # =====================================================
-# GET HERO MOVIES
+# GET ONLY MAIN HERO MOVIES
 # =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -397,18 +419,52 @@ def get_hero_movies(hero_name, language):
     language_code = "te" if language == "Telugu" else "hi"
 
     filtered_movies = []
+    seen_ids = set()
 
     for movie in cast_movies:
 
+        movie_id = movie.get("id")
+
+        if not movie_id or movie_id in seen_ids:
+            continue
+
+        # Telugu or Hindi only
         if movie.get("original_language") != language_code:
             continue
 
-        if not movie.get("title"):
-            continue
-
+        # Must have a release date
         if not movie.get("release_date"):
             continue
 
+        # Main lead billing positions only
+        try:
+            cast_order = int(movie.get("order", 999))
+        except (ValueError, TypeError):
+            cast_order = 999
+
+        # TMDB order starts from zero
+        # 0, 1 and 2 are the first three cast positions
+        if cast_order > 2:
+            continue
+
+        # Exclude explicitly identified cameo roles
+        character = (
+            movie.get("character") or ""
+        ).lower()
+
+        excluded_roles = [
+            "cameo",
+            "guest appearance",
+            "special appearance",
+            "special cameo",
+            "as himself",
+            "as herself"
+        ]
+
+        if any(role in character for role in excluded_roles):
+            continue
+
+        seen_ids.add(movie_id)
         filtered_movies.append(movie)
 
     filtered_movies.sort(
@@ -467,11 +523,11 @@ def show_movie_details(movie_id):
     )
 
     if not details:
-        st.warning("Movie details could not be loaded. Please try again.")
+        st.warning("Movie details could not be loaded.")
         return
 
     title = details.get("title", "Unknown")
-    overview = details.get("overview") or "Overview is not available."
+    overview = details.get("overview") or "Overview not available."
 
     poster = details.get("poster_path")
     backdrop = details.get("backdrop_path")
@@ -580,28 +636,27 @@ def show_movie_details(movie_id):
     ]
 
     if directors:
-
         st.markdown("### DIRECTOR")
         st.write(", ".join(directors))
 
     st.markdown("---")
 
 # =====================================================
-# SHOW MOVIES
+# DISPLAY MOVIES
 # =====================================================
 
 def show_movies(movies, key_prefix):
 
     if not movies:
         st.warning(
-            "No matching movies found. TMDB may not have "
-            "matching movie credits for this selection."
+            "No matching main-hero movies found in TMDB. "
+            "Try another hero or language."
         )
         return
 
     st.markdown(
         f"<p style='text-align:center;color:#c9ad70;'>"
-        f"{len(movies)} MOVIES FOUND</p>",
+        f"{len(movies)} MAIN HERO MOVIES FOUND</p>",
         unsafe_allow_html=True
     )
 
@@ -625,18 +680,14 @@ def show_movies(movies, key_prefix):
             else "Not rated"
         )
 
-        safe_title = html.escape(title)
-        safe_year = html.escape(year)
-        safe_rating = html.escape(rating_text)
-
         st.markdown(
             f"""
             <div class="movie-card">
-                <div class="movie-title">{safe_title}</div>
+                <div class="movie-title">{html.escape(title)}</div>
                 <div class="movie-info">
-                    YEAR: {safe_year}
+                    YEAR: {html.escape(year)}
                     &nbsp; | &nbsp;
-                    RATING: ⭐ {safe_rating}
+                    RATING: ⭐ {html.escape(rating_text)}
                 </div>
             </div>
             """,
@@ -658,11 +709,12 @@ def show_movies(movies, key_prefix):
 
             st.rerun()
 
+        # Show details only for selected movie
         if st.session_state.selected_movie == movie_id:
             show_movie_details(movie_id)
 
 # =====================================================
-# CINEMATIC HEADER - HTML RENDERING FIX
+# CINEMATIC HEADER
 # =====================================================
 
 st.html("""
@@ -715,7 +767,7 @@ navigation = st.radio(
 )
 
 # =====================================================
-# HOME PAGE
+# HOME
 # =====================================================
 
 if navigation == "🏠 HOME":
@@ -726,7 +778,7 @@ if navigation == "🏠 HOME":
     )
 
 # =====================================================
-# HEROES PAGE
+# HEROES
 # =====================================================
 
 elif navigation == "🎭 HEROES":
@@ -736,7 +788,11 @@ elif navigation == "🎭 HEROES":
         unsafe_allow_html=True
     )
 
-    heroes = TELUGU_HEROES if language == "Telugu" else HINDI_HEROES
+    heroes = (
+        TELUGU_HEROES
+        if language == "Telugu"
+        else HINDI_HEROES
+    )
 
     selected_hero = st.selectbox(
         "SELECT YOUR FAVOURITE HERO",
@@ -764,7 +820,8 @@ elif navigation == "🎭 HEROES":
             unsafe_allow_html=True
         )
 
-        with st.spinner("Discovering movies..."):
+        with st.spinner("Finding main hero movies..."):
+
             movies = get_hero_movies(hero, language)
 
         show_movies(
@@ -773,7 +830,7 @@ elif navigation == "🎭 HEROES":
         )
 
 # =====================================================
-# CATEGORIES PAGE
+# CATEGORIES
 # =====================================================
 
 elif navigation == "🎬 CATEGORIES":
@@ -812,6 +869,7 @@ elif navigation == "🎬 CATEGORIES":
         )
 
         with st.spinner("Finding movies..."):
+
             movies = get_category_movies(category, language)
 
         show_movies(
@@ -820,7 +878,7 @@ elif navigation == "🎬 CATEGORIES":
         )
 
 # =====================================================
-# FOOTER - HTML RENDERING FIX
+# FOOTER
 # =====================================================
 
 st.html("""
