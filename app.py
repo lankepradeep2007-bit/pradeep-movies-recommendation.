@@ -4,618 +4,595 @@ import requests
 import os
 import html
 
-# ==========================================
+# =====================================================
 # PAGE CONFIGURATION
-# ==========================================
+# =====================================================
 
 st.set_page_config(
     page_title="LANKE PRADEEP MOVIES",
     page_icon="🎬",
-    layout="wide",
-    initial_sidebar_state="collapsed"
+    layout="wide"
 )
 
+# =====================================================
+# TMDB API CONFIGURATION
+# =====================================================
+
+try:
+    API_KEY = st.secrets["TMDB_API_KEY"]
+except Exception:
+    API_KEY = os.getenv("TMDB_API_KEY", "")
+
 BASE_URL = "https://api.themoviedb.org/3"
-IMAGE_URL = "https://image.tmdb.org/t/p/w500"
-BACKDROP_URL = "https://image.tmdb.org/t/p/w1280"
+IMAGE_URL = "https://image.tmdb.org/t/p/"
 
-
-def get_api_key():
-    try:
-        return st.secrets["TMDB_API_KEY"]
-    except Exception:
-        return os.environ.get("TMDB_API_KEY", "")
-
-
-API_KEY = get_api_key()
-
-# ==========================================
-# HERO DATABASE
-# ==========================================
+# =====================================================
+# HERO LISTS
+# =====================================================
 
 TELUGU_HEROES = [
-    "Prabhas", "Allu Arjun", "Jr NTR", "Ram Charan",
-    "Mahesh Babu", "Pawan Kalyan", "Chiranjeevi",
-    "Nani", "Vijay Deverakonda", "Ravi Teja",
-    "Nagarjuna", "Venkatesh", "Ram Pothineni",
-    "Naga Chaitanya", "Balakrishna", "Sumanth",
-    "Tarun", "Manchu Manoj", "Manchu Vishnu",
-    "Gopichand", "Nithiin", "Sharwanand",
-    "Nikhil Siddhartha", "Adivi Sesh", "Varun Tej",
-    "Sai Dharam Tej", "Vaisshnav Tej",
-    "Bellamkonda Sreenivas", "Sudheer Babu",
+    "Prabhas",
+    "Allu Arjun",
+    "Jr NTR",
+    "Ram Charan",
+    "Mahesh Babu",
+    "Pawan Kalyan",
+    "Chiranjeevi",
+    "Nani",
+    "Vijay Deverakonda",
+    "Ravi Teja",
+    "Nagarjuna",
+    "Venkatesh",
+    "Ram Pothineni",
+    "Naga Chaitanya",
+    "Balakrishna",
+    "Sumanth",
+    "Tarun",
+    "Manchu Manoj",
+    "Manchu Vishnu",
+    "Gopichand",
+    "Nithiin",
+    "Sharwanand",
+    "Nikhil Siddhartha",
+    "Adivi Sesh",
+    "Varun Tej",
+    "Sai Dharam Tej",
+    "Vaisshnav Tej",
+    "Bellamkonda Sreenivas",
+    "Sudheer Babu",
     "Kalyan Ram"
 ]
 
 HINDI_HEROES = [
-    "Shah Rukh Khan", "Salman Khan", "Aamir Khan",
-    "Hrithik Roshan", "Akshay Kumar", "Ranbir Kapoor",
-    "Ranveer Singh", "Ajay Devgn", "Varun Dhawan",
-    "Tiger Shroff", "Kartik Aaryan", "Shahid Kapoor",
-    "Saif Ali Khan", "Sanjay Dutt"
+    "Shah Rukh Khan",
+    "Salman Khan",
+    "Aamir Khan",
+    "Hrithik Roshan",
+    "Akshay Kumar",
+    "Ranbir Kapoor",
+    "Ranveer Singh",
+    "Ajay Devgn",
+    "Varun Dhawan",
+    "Tiger Shroff",
+    "Kartik Aaryan",
+    "Shahid Kapoor",
+    "Saif Ali Khan",
+    "Sanjay Dutt"
 ]
 
+# =====================================================
+# HERO NAME ALIASES
+# =====================================================
+
 HERO_ALIASES = {
-    "Jr NTR": ["N. T. Rama Rao Jr.", "NTR", "Jr. NTR"],
-    "Naga Chaitanya": ["Naga Chaitanya Akkineni"],
-    "Nagarjuna": ["Akkineni Nagarjuna", "Nagarjuna Akkineni"],
-    "Balakrishna": ["Nandamuri Balakrishna", "NBK"],
-    "Venkatesh": ["Venkatesh Daggubati"],
-    "Kalyan Ram": ["Nandamuri Kalyan Ram"],
-    "Sai Dharam Tej": ["Sai Dharam Tej", "Sai Durgha Tej"],
-    "Bellamkonda Sreenivas": ["Bellamkonda Sai Sreenivas"],
-    "Vaisshnav Tej": ["Panja Vaisshnav Tej"]
+    "Jr NTR": [
+        "N. T. Rama Rao Jr.",
+        "NTR",
+        "Jr. NTR",
+        "N T Rama Rao Jr"
+    ],
+    "Naga Chaitanya": [
+        "Naga Chaitanya Akkineni"
+    ],
+    "Nagarjuna": [
+        "Akkineni Nagarjuna",
+        "Nagarjuna Akkineni"
+    ],
+    "Balakrishna": [
+        "Nandamuri Balakrishna",
+        "NBK"
+    ],
+    "Venkatesh": [
+        "Venkatesh Daggubati"
+    ],
+    "Kalyan Ram": [
+        "Nandamuri Kalyan Ram"
+    ],
+    "Sai Dharam Tej": [
+        "Sai Durgha Tej"
+    ],
+    "Vaisshnav Tej": [
+        "Panja Vaisshnav Tej"
+    ],
+    "Bellamkonda Sreenivas": [
+        "Bellamkonda Sai Sreenivas"
+    ]
 }
 
-KNOWN_PERSON_IDS = {
+KNOWN_HERO_IDS = {
     "Naga Chaitanya": 237052,
     "Nagarjuna": 149958,
     "Balakrishna": 150529
 }
 
-GENRES = {
-    "Action": 28,
-    "Adventure": 12,
-    "Animation": 16,
-    "Comedy": 35,
-    "Crime": 80,
-    "Documentary": 99,
-    "Drama": 18,
-    "Family": 10751,
-    "Fantasy": 14,
-    "History": 36,
-    "Horror": 27,
-    "Music": 10402,
-    "Mystery": 9648,
-    "Romance": 10749,
-    "Science Fiction": 878,
-    "Thriller": 53,
-    "War": 10752,
-    "Western": 37
-}
-
-# ==========================================
+# =====================================================
 # SESSION STATE
-# ==========================================
+# =====================================================
 
-defaults = {
-    "selected_movie": None,
-    "profile_loaded": None,
-    "hero_to_show": TELUGU_HEROES[0],
-    "category_movies": [],
-    "category_loaded": None,
-    "hero_movies": [],
-    "hero_movies_loaded": None,
-    "last_language": None
-}
+if "selected_movie" not in st.session_state:
+    st.session_state.selected_movie = None
 
-for key, value in defaults.items():
-    if key not in st.session_state:
-        st.session_state[key] = value
+if "selected_language" not in st.session_state:
+    st.session_state.selected_language = "Telugu"
 
-# ==========================================
-# CINEMATIC LUXURY GOLD DESIGN
-# ==========================================
+if "selected_hero" not in st.session_state:
+    st.session_state.selected_hero = None
+
+if "selected_category" not in st.session_state:
+    st.session_state.selected_category = None
+
+# =====================================================
+# CINEMATIC LUXURY CSS
+# =====================================================
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap');
 
-.stApp {
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700;800&family=Poppins:wght@300;400;500;600;700&display=swap');
+
+html, body, [data-testid="stAppViewContainer"] {
     background:
-    radial-gradient(ellipse at top, #29200f 0%, #11100c 42%, #070707 100%);
-    color: #f5ead0;
+        radial-gradient(circle at top left, #252019 0%, transparent 35%),
+        radial-gradient(circle at bottom right, #17130c 0%, transparent 40%),
+        #080808 !important;
+    color: #f5e8c8;
     font-family: 'Poppins', sans-serif;
 }
 
-header[data-testid="stHeader"] {
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
+[data-testid="stMain"] {
     background: transparent;
 }
 
 .block-container {
-    max-width: 1150px;
     padding-top: 1.5rem;
-    padding-bottom: 3rem;
-}
-
-h1, h2, h3 {
-    font-family: 'Cinzel', serif !important;
-    color: #e8c77b !important;
+    padding-bottom: 2rem;
+    max-width: 1200px;
 }
 
 .luxury-header {
     text-align: center;
-    padding: 32px 12px;
+    padding: 35px 12px 30px 12px;
+    border: 1px solid #80652f;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #17130d, #090909, #21190d);
+    box-shadow: 0 0 25px rgba(194, 153, 67, 0.12);
     margin-bottom: 25px;
-    border: 1px solid rgba(212,175,55,.6);
-    border-radius: 20px;
-    background: linear-gradient(135deg,#30230e,#090909);
-    box-shadow: 0 0 25px rgba(212,175,55,.12);
 }
 
 .luxury-header h1 {
-    font-size: clamp(27px,6vw,48px);
+    font-family: 'Cinzel', serif;
+    color: #e8c77b;
+    font-size: clamp(27px, 5vw, 48px);
     font-weight: 800;
-    letter-spacing: 2px;
-    color: #f3d58a !important;
-    text-shadow: 0 0 18px rgba(212,175,55,.35);
+    letter-spacing: 3px;
+    margin: 15px 0;
 }
 
 .luxury-header p {
-    color: #d6c49b;
-    letter-spacing: 2px;
-    font-size: 13px;
+    color: #d6c29a;
+    letter-spacing: 4px;
+    font-size: 12px;
 }
 
 .gold-line {
-    width: 110px;
     height: 2px;
-    background: linear-gradient(90deg,transparent,#d4af37,transparent);
-    margin: 14px auto;
+    width: 100px;
+    background: linear-gradient(90deg, transparent, #d7ad55, transparent);
+    margin: 15px auto;
+}
+
+.welcome-title {
+    text-align: center;
+    color: #e8c77b;
+    font-family: 'Cinzel', serif;
+    font-size: clamp(22px, 4vw, 34px);
+    letter-spacing: 2px;
+    margin: 30px 0;
 }
 
 .section-title {
-    font-family: 'Cinzel',serif;
-    font-size: clamp(21px,4vw,29px);
-    color: #edcf87;
-    border-bottom: 1px solid rgba(212,175,55,.4);
-    padding: 12px 0;
-    margin: 20px 0;
-}
-
-/* CINEMATIC NAVIGATION */
-
-div[data-testid="stRadio"] > label {
-    color: #e7d5a8 !important;
-    font-weight: 600;
-}
-
-div[data-testid="stRadio"] div[role="radiogroup"] {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 9px;
-    padding: 10px;
-    background: linear-gradient(135deg,#211a0d,#090909);
-    border: 1px solid rgba(212,175,55,.55);
-    border-radius: 15px;
-    box-shadow: 0 0 18px rgba(212,175,55,.10);
-}
-
-div[data-testid="stRadio"] div[role="radiogroup"] label {
-    background: #15120c;
-    border: 1px solid rgba(212,175,55,.35);
-    border-radius: 10px;
-    padding: 8px 15px;
-    color: #e7d5a8 !important;
-    transition: .2s;
-}
-
-div[data-testid="stRadio"] div[role="radiogroup"] label:has(input:checked) {
-    background: linear-gradient(135deg,#d7b65c,#9c7626);
-    border: 1px solid #f0d58b;
-    color: #100d07 !important;
-    box-shadow: 0 0 14px rgba(212,175,55,.25);
-}
-
-div[data-testid="stSelectbox"] label {
-    color: #e7d5a8 !important;
-    font-weight: 600;
-}
-
-div[data-testid="stSelectbox"] > div > div {
-    background: #17140e !important;
-    border: 1px solid #a8893e !important;
-    border-radius: 10px !important;
-    color: #f5e7c1 !important;
-}
-
-.stButton > button {
-    width: 100%;
-    min-height: 43px;
-    background: linear-gradient(135deg,#d7b65c,#9c7626);
-    color: #100d07 !important;
-    border: 1px solid #f0d58b;
-    border-radius: 10px;
-    font-weight: 700;
-    transition: .2s;
-}
-
-.stButton > button:hover {
-    background: linear-gradient(135deg,#f4d98c,#c49a3d);
-    box-shadow: 0 0 15px rgba(212,175,55,.35);
+    color: #e8c77b;
+    font-family: 'Cinzel', serif;
+    font-size: 24px;
+    text-align: center;
+    margin: 25px 0;
 }
 
 .movie-card {
-    background: linear-gradient(145deg,#211b10,#100e0a);
-    border: 1px solid rgba(212,175,55,.4);
+    background: linear-gradient(145deg, #1c1913, #0d0d0d);
+    border: 1px solid #80652f;
     border-radius: 12px;
-    padding: 12px;
-    margin: 5px 0;
-    color: #f4e4bd;
+    padding: 18px;
+    margin: 12px 0;
 }
 
-.movie-detail {
-    background: linear-gradient(145deg,#211b10,#0c0b08);
-    border: 1px solid #c6a34a;
-    border-radius: 15px;
-    padding: 16px;
-    margin: 10px 0 25px;
+.movie-title {
+    color: #f2d58d;
+    font-size: 17px;
+    font-weight: 600;
 }
 
-div[data-testid="stMetric"] {
-    background: #17130b;
-    border: 1px solid rgba(212,175,55,.4);
+.movie-info {
+    color: #b9aa8b;
+    font-size: 13px;
+    margin-top: 7px;
+}
+
+div.stButton > button {
+    background: linear-gradient(135deg, #d9b45f, #9c742c);
+    color: #100d08;
+    border: 1px solid #e8c77b;
+    border-radius: 8px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    min-height: 42px;
+    transition: 0.25s;
+}
+
+div.stButton > button:hover {
+    background: #f0d28b;
+    color: #080808;
+    border-color: #fff0bd;
+    transform: translateY(-1px);
+}
+
+.stSelectbox label,
+.stRadio label {
+    color: #e8c77b !important;
+}
+
+[data-testid="stExpander"] {
+    border: 1px solid #80652f;
     border-radius: 10px;
-    padding: 10px;
-}
-
-div[data-testid="stMetricLabel"] {
-    color: #c9b477 !important;
-}
-
-div[data-testid="stMetricValue"] {
-    color: #f0d58b !important;
+    background: #11100d;
 }
 
 .luxury-footer {
     text-align: center;
-    padding: 25px 10px;
-    margin-top: 40px;
-    border-top: 1px solid rgba(212,175,55,.4);
+    padding: 30px 10px;
+    margin-top: 45px;
+    border-top: 1px solid #80652f;
     color: #bca979;
+}
+
+.luxury-footer p {
     font-size: 12px;
+    letter-spacing: 1px;
 }
 
-hr {
-    border-color: rgba(212,175,55,.25);
+.poster-image {
+    border-radius: 12px;
+    border: 1px solid #b18b42;
 }
 
-#MainMenu, footer {
-    visibility: hidden;
+div[data-testid="stRadio"] > div {
+    justify-content: center;
+    gap: 12px;
 }
 
-@media(max-width:600px) {
+div[data-testid="stRadio"] label {
+    background: #17130d;
+    border: 1px solid #80652f;
+    padding: 8px 18px;
+    border-radius: 8px;
+}
+
+@media(max-width: 600px) {
+    .luxury-header {
+        padding: 25px 8px;
+    }
+
+    .luxury-header p {
+        letter-spacing: 2px;
+    }
+
     .block-container {
         padding-left: 12px;
         padding-right: 12px;
     }
-
-    .luxury-header {
-        padding: 24px 10px;
-    }
-
-    div[data-testid="stRadio"] div[role="radiogroup"] {
-        gap: 5px;
-        padding: 7px;
-    }
-
-    div[data-testid="stRadio"] div[role="radiogroup"] label {
-        padding: 7px 10px;
-    }
 }
+
 </style>
 """, unsafe_allow_html=True)
 
-# ==========================================
-# TMDB API
-# ==========================================
+# =====================================================
+# TMDB REQUEST FUNCTION
+# =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
-def api_get(endpoint, params=None):
+def tmdb_get(endpoint, params=None):
     if not API_KEY:
         return {}
 
-    params = dict(params or {})
-    params["api_key"] = API_KEY
+    request_params = {
+        "api_key": API_KEY,
+        "language": "en-US"
+    }
+
+    if params:
+        request_params.update(params)
 
     try:
         response = requests.get(
             BASE_URL + endpoint,
-            params=params,
-            timeout=25
+            params=request_params,
+            timeout=20
         )
-        response.raise_for_status()
-        return response.json()
+
+        if response.status_code == 200:
+            return response.json()
+
+        return {}
+
     except requests.RequestException:
         return {}
 
-
-def get_year(movie):
-    date = movie.get("release_date", "")
-    return date[:4] if len(date) >= 4 else "Year unavailable"
-
-
-def movie_language(language):
-    return "te" if language == "Telugu" else "hi"
-
-
-# ==========================================
-# SEARCH PERSON
-# ==========================================
+# =====================================================
+# HERO SEARCH
+# =====================================================
 
 @st.cache_data(ttl=86400, show_spinner=False)
-def search_person(name):
-    if name in KNOWN_PERSON_IDS:
-        return KNOWN_PERSON_IDS[name]
+def find_hero(hero_name):
 
-    names = [name] + HERO_ALIASES.get(name, [])
+    if hero_name in KNOWN_HERO_IDS:
+        return KNOWN_HERO_IDS[hero_name]
 
-    for search_name in names:
-        data = api_get("/search/person", {"query": search_name})
+    names = [hero_name]
+    names.extend(HERO_ALIASES.get(hero_name, []))
+
+    for name in names:
+        data = tmdb_get(
+            "/search/person",
+            {"query": name, "include_adult": False}
+        )
+
         results = data.get("results", [])
 
         if results:
-            exact = [
-                p for p in results
-                if p.get("name", "").lower() == search_name.lower()
-            ]
-            return (exact[0] if exact else results[0]).get("id")
+            return results[0].get("id")
 
     return None
 
+# =====================================================
+# HERO MOVIES
+# =====================================================
 
-# ==========================================
-# HERO FILMOGRAPHY
-# ==========================================
+@st.cache_data(ttl=3600, show_spinner=False)
+def get_hero_movies(hero_name, language):
 
-@st.cache_data(ttl=86400, show_spinner=False)
-def get_hero_movies(name, language):
-    person_id = search_person(name)
+    person_id = find_hero(hero_name)
 
     if not person_id:
-        return [], None
+        return []
 
-    data = api_get(
-        f"/person/{person_id}/movie_credits",
-        {"language": "en-US"}
+    credits = tmdb_get(
+        f"/person/{person_id}/movie_credits"
     )
 
-    credits = data.get("cast", [])
+    cast_movies = credits.get("cast", [])
 
-    movies = [
-        m for m in credits
-        if m.get("original_language") == language
-        and m.get("title")
-        and not m.get("video", False)
-    ]
+    language_code = "te" if language == "Telugu" else "hi"
 
-    unique = {m["id"]: m for m in movies}
-    movies = list(unique.values())
+    filtered_movies = []
 
-    movies.sort(
-        key=lambda m: m.get("release_date") or "",
+    for movie in cast_movies:
+
+        if movie.get("original_language") != language_code:
+            continue
+
+        if not movie.get("title"):
+            continue
+
+        if not movie.get("release_date"):
+            continue
+
+        filtered_movies.append(movie)
+
+    filtered_movies.sort(
+        key=lambda x: x.get("release_date", ""),
         reverse=True
     )
 
-    return movies, person_id
+    return filtered_movies
 
-
-# ==========================================
+# =====================================================
 # CATEGORY MOVIES
-# ==========================================
+# =====================================================
 
-@st.cache_data(ttl=1800, show_spinner=False)
-def discover_movies(language, genre_id):
-    data = api_get(
+CATEGORY_IDS = {
+    "Action": 28,
+    "Comedy": 35,
+    "Drama": 18,
+    "Romance": 10749,
+    "Thriller": 53,
+    "Horror": 27,
+    "Adventure": 12,
+    "Fantasy": 14,
+    "Science Fiction": 878,
+    "Family": 10751
+}
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def get_category_movies(category, language):
+
+    language_code = "te" if language == "Telugu" else "hi"
+
+    category_id = CATEGORY_IDS[category]
+
+    data = tmdb_get(
         "/discover/movie",
         {
-            "language": "en-US",
-            "with_original_language": language,
-            "with_genres": genre_id,
+            "with_genres": category_id,
+            "with_original_language": language_code,
             "sort_by": "popularity.desc",
-            "include_adult": False
+            "include_adult": False,
+            "page": 1
         }
     )
 
     return data.get("results", [])
 
-
-# ==========================================
+# =====================================================
 # MOVIE DETAILS
-# ==========================================
+# =====================================================
 
-@st.cache_data(ttl=86400, show_spinner=False)
-def get_movie_details(movie_id):
-    return api_get(
+def show_movie_details(movie_id):
+
+    details = tmdb_get(
         f"/movie/{movie_id}",
         {"append_to_response": "credits"}
     )
 
-
-def money(value):
-    return "$" + format(value, ",") if value else "Not listed"
-
-
-def show_movie_details(movie_id):
-    details = get_movie_details(movie_id)
-
-    if not details or not details.get("id"):
-        st.warning("Movie details are unavailable right now.")
+    if not details:
+        st.warning("Movie details could not be loaded. Please try again.")
         return
 
-    credits = details.get("credits", {})
-    cast = credits.get("cast", [])
-    crew = credits.get("crew", [])
+    title = details.get("title", "Unknown")
+    overview = details.get("overview") or "Overview is not available."
 
+    poster = details.get("poster_path")
+    backdrop = details.get("backdrop_path")
+
+    release_date = details.get("release_date") or "Unknown"
+    year = release_date[:4] if release_date != "Unknown" else "Unknown"
+
+    rating = details.get("vote_average")
+    rating_text = f"{rating:.1f}/10" if isinstance(rating, (int, float)) else "Not available"
+
+    runtime = details.get("runtime")
+    runtime_text = f"{runtime} minutes" if runtime else "Not available"
+
+    status = details.get("status") or "Not available"
+    original_title = details.get("original_title") or title
+
+    genres = details.get("genres", [])
+    genre_text = ", ".join(
+        genre.get("name", "") for genre in genres
+    ) or "Not available"
+
+    countries = details.get("production_countries", [])
+    country_text = ", ".join(
+        country.get("name", "") for country in countries
+    ) or "Not available"
+
+    budget = details.get("budget", 0)
+    revenue = details.get("revenue", 0)
+
+    st.markdown("---")
     st.markdown(
-        '<div class="gold-line"></div>',
+        f"<h2 class='section-title'>{html.escape(title)}</h2>",
         unsafe_allow_html=True
     )
 
-    # Backdrop appears only after clicking VIEW DETAILS
-    if details.get("backdrop_path"):
+    if backdrop:
         st.image(
-            BACKDROP_URL + details["backdrop_path"],
+            IMAGE_URL + "w1280" + backdrop,
             use_container_width=True
         )
 
-    st.markdown(
-        f'<div class="movie-detail"><h2>{html.escape(details.get("title") or "Movie Details")}</h2></div>',
-        unsafe_allow_html=True
-    )
+    col1, col2 = st.columns([1, 2])
 
-    left, right = st.columns([1, 1.7])
-
-    with left:
-        if details.get("poster_path"):
+    with col1:
+        if poster:
             st.image(
-                IMAGE_URL + details["poster_path"],
+                IMAGE_URL + "w500" + poster,
                 use_container_width=True
             )
         else:
-            st.info("Poster unavailable.")
+            st.info("Poster not available.")
 
-    with right:
-        rating = details.get("vote_average") or 0
+    with col2:
+        st.markdown(f"### {title}")
+        st.write("**Release year:**", year)
+        st.write("**Rating:** ⭐", rating_text)
+        st.write("**Release date:**", release_date)
+        st.write("**Runtime:**", runtime_text)
+        st.write("**Status:**", status)
+        st.write("**Original title:**", original_title)
+        st.write("**Genres:**", genre_text)
+        st.write("**Country:**", country_text)
 
-        st.metric("TMDB Rating", f"⭐ {rating:.1f}/10")
+        if budget:
+            st.write("**Budget:**", f"${budget:,.0f}")
+        else:
+            st.write("**Budget:** Not available")
 
-        st.write(
-            "**Release date:**",
-            details.get("release_date") or "Not listed"
-        )
+        if revenue:
+            st.write("**Revenue:**", f"${revenue:,.0f}")
+        else:
+            st.write("**Revenue:** Not available")
 
-        st.write("**Year:**", get_year(details))
+    st.markdown("### STORY")
+    st.write(overview)
 
-        st.write(
-            "**Runtime:**",
-            f"{details['runtime']} minutes"
-            if details.get("runtime") else "Not listed"
-        )
-
-        st.write(
-            "**Status:**",
-            details.get("status") or "Not listed"
-        )
-
-        st.write(
-            "**Original title:**",
-            details.get("original_title") or "Not listed"
-        )
-
-        genres = ", ".join(
-            g["name"] for g in details.get("genres", [])
-        )
-
-        st.write("**Genres:**", genres or "Not listed")
-
-        countries = ", ".join(
-            c["name"] for c in details.get("production_countries", [])
-        )
-
-        st.write("**Countries:**", countries or "Not listed")
-
-    st.markdown("### ✨ Story")
-
-    st.write(
-        details.get("overview") or "Story information not available."
-    )
-
-    directors = [
-        p["name"] for p in crew
-        if p.get("job") == "Director"
-    ]
-
-    writers = [
-        p["name"] for p in crew
-        if p.get("job") in ["Writer", "Screenplay", "Story"]
-    ]
-
-    producers = [
-        p["name"] for p in crew
-        if p.get("job") == "Producer"
-    ]
-
-    music = [
-        p["name"] for p in crew
-        if p.get("job") in ["Original Music Composer", "Music"]
-    ]
-
-    st.markdown("### 🎬 Crew")
-
-    c1, c2 = st.columns(2)
-
-    with c1:
-        st.write("**Director**")
-        st.write(", ".join(dict.fromkeys(directors)) or "Not listed")
-
-        st.write("**Writers**")
-        st.write(", ".join(dict.fromkeys(writers)) or "Not listed")
-
-    with c2:
-        st.write("**Producers**")
-        st.write(", ".join(dict.fromkeys(producers)) or "Not listed")
-
-        st.write("**Music**")
-        st.write(", ".join(dict.fromkeys(music)) or "Not listed")
-
-    st.markdown("### 🌟 Cast and Characters")
+    credits = details.get("credits", {})
+    cast = credits.get("cast", [])
 
     if cast:
-        for person in cast[:20]:
-            st.write(
-                f"• **{person.get('name', 'Unknown')}** — "
-                f"{person.get('character') or 'Role not listed'}"
-            )
-    else:
-        st.write("Cast information unavailable.")
+        st.markdown("### CAST")
+        cast_names = [
+            person.get("name", "")
+            for person in cast[:12]
+            if person.get("name")
+        ]
+        st.write(" • ".join(cast_names))
 
-    st.markdown("### 💰 Box Office")
+    crew = credits.get("crew", [])
 
-    b1, b2 = st.columns(2)
+    directors = [
+        person.get("name", "")
+        for person in crew
+        if person.get("job") == "Director"
+    ]
 
-    with b1:
-        st.metric("Budget", money(details.get("budget")))
+    if directors:
+        st.markdown("### DIRECTOR")
+        st.write(", ".join(directors))
 
-    with b2:
-        st.metric("Revenue", money(details.get("revenue")))
+    st.markdown("---")
 
-    languages = ", ".join(
-        x.get("english_name", "")
-        for x in details.get("spoken_languages", [])
-        if x.get("english_name")
-    )
-
-    st.write("**Spoken languages:**", languages or "Not listed")
-
-    st.markdown(
-        '<div class="gold-line"></div>',
-        unsafe_allow_html=True
-    )
-
-
-# ==========================================
+# =====================================================
 # MOVIE LIST
-# NO POSTERS UNTIL VIEW DETAILS IS CLICKED
-# ==========================================
+# =====================================================
 
 def show_movies(movies, key_prefix):
 
     if not movies:
-        st.info("No matching movies found in TMDB.")
+        st.warning(
+            "No matching movies found. TMDB may not have "
+            "matching movie credits for this selection."
+        )
         return
 
-    st.write(f"**{len(movies)} movies found**")
+    st.markdown(
+        f"<p style='text-align:center;color:#c9ad70;'>"
+        f"{len(movies)} MOVIES FOUND</p>",
+        unsafe_allow_html=True
+    )
 
     for index, movie in enumerate(movies):
 
@@ -624,320 +601,219 @@ def show_movies(movies, key_prefix):
         if not movie_id:
             continue
 
-        title = movie.get("title") or "Untitled"
-        year = get_year(movie)
-        rating = movie.get("vote_average") or 0
+        title = movie.get("title") or "Unknown movie"
+        release_date = movie.get("release_date") or ""
+        year = release_date[:4] if release_date else "Year unavailable"
 
-        with st.container(border=True):
+        rating = movie.get("vote_average")
+        rating_text = (
+            f"{rating:.1f}/10"
+            if isinstance(rating, (int, float))
+            else "Not rated"
+        )
 
-            st.markdown(
-                f"### 🎬 {html.escape(title)}"
-            )
+        st.markdown(
+            f"""
+            <div class="movie-card">
+                <div class="movie-title">{html.escape(title)}</div>
+                <div class="movie-info">
+                    YEAR: {html.escape(year)}
+                    &nbsp; | &nbsp;
+                    RATING: ⭐ {html.escape(rating_text)}
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
 
-            st.write(f"📅 **Year:** {year}")
+        button_key = f"{key_prefix}_{movie_id}_{index}"
 
-            st.write(f"⭐ **Rating:** {rating:.1f}/10")
-
-            if st.button(
-                "VIEW DETAILS",
-                key=f"{key_prefix}_{movie_id}_{index}"
-            ):
-
-                if st.session_state.selected_movie == movie_id:
-                    st.session_state.selected_movie = None
-                else:
-                    st.session_state.selected_movie = movie_id
-
-                st.rerun()
-
-            # Only the selected movie opens its poster and details
+        if st.button(
+            "VIEW DETAILS",
+            key=button_key,
+            use_container_width=True
+        ):
             if st.session_state.selected_movie == movie_id:
-                show_movie_details(movie_id)
+                st.session_state.selected_movie = None
+            else:
+                st.session_state.selected_movie = movie_id
 
+            st.rerun()
 
-# ==========================================
-# MAIN HEADER
-# ==========================================
+        if st.session_state.selected_movie == movie_id:
+            show_movie_details(movie_id)
 
-st.markdown("""
-<div class="luxury-header">
-    <div style="color:#c5a65a;letter-spacing:3px;font-size:11px;">
-        THE ULTIMATE CINEMA EXPERIENCE
+# =====================================================
+# CINEMATIC HEADER
+# =====================================================
+
+st.markdown(
+    """
+    <div class="luxury-header">
+        <div style="color:#c5a65a;letter-spacing:3px;font-size:11px;">
+            THE ULTIMATE CINEMA EXPERIENCE
+        </div>
+
+        <h1>LANKE PRADEEP MOVIES</h1>
+
+        <div class="gold-line"></div>
+
+        <p>DISCOVER • EXPLORE • ENJOY</p>
+
+        <div style="color:#bca979;font-size:12px;">
+            TELUGU CINEMA | HINDI CINEMA
+        </div>
     </div>
+    """,
+    unsafe_allow_html=True
+)
 
-    <h1>LANKE PRADEEP MOVIES</h1>
+# =====================================================
+# LANGUAGE SELECTION
+# =====================================================
 
-    <div class="gold-line"></div>
-
-    <p>DISCOVER • EXPLORE • ENJOY</p>
-
-    <div style="color:#bca979;font-size:12px;">
-        TELUGU CINEMA | HINDI CINEMA
-    </div>
-</div>
-""", unsafe_allow_html=True)
-
-
-if not API_KEY:
-    st.error("TMDB API key not found. Check Streamlit Secrets.")
-    st.stop()
-
-
-# ==========================================
-# LANGUAGE SELECTOR
-# ==========================================
-
-language_choice = st.radio(
+language = st.radio(
     "SELECT CINEMA LANGUAGE",
     ["Telugu", "Hindi"],
     horizontal=True,
     key="language_choice"
 )
 
-language_code = movie_language(language_choice)
-
-
-if st.session_state.last_language != language_code:
-
+if language != st.session_state.selected_language:
+    st.session_state.selected_language = language
     st.session_state.selected_movie = None
-    st.session_state.last_language = language_code
+    st.session_state.selected_hero = None
+    st.session_state.selected_category = None
+    st.rerun()
 
-    st.session_state.category_movies = []
-    st.session_state.category_loaded = None
+# =====================================================
+# NAVIGATION
+# =====================================================
 
-    st.session_state.hero_movies = []
-    st.session_state.hero_movies_loaded = None
-
-    st.session_state.profile_loaded = None
-
-
-# ==========================================
-# CINEMATIC NAVIGATION
-# ==========================================
-
-st.markdown(
-    '<div class="section-title">✦ EXPLORE CINEMA ✦</div>',
-    unsafe_allow_html=True
-)
-
-pages = [
-    "🏠 HOME",
-    "🎭 HEROES",
-    "🎬 CATEGORIES"
-]
-
-selected_page = st.radio(
-    "CINEMATIC NAVIGATION",
-    pages,
+navigation = st.radio(
+    "NAVIGATION",
+    ["🏠 HOME", "🎭 HEROES", "🎬 CATEGORIES"],
     horizontal=True,
-    label_visibility="collapsed",
-    key="cinematic_navigation"
+    key="main_navigation"
 )
 
+# =====================================================
+# HOME PAGE
+# =====================================================
 
-# ==========================================
-# HOME
-# ==========================================
-
-if selected_page == "🏠 HOME":
+if navigation == "🏠 HOME":
 
     st.markdown(
-        '<div class="section-title">✦ WELCOME TO YOUR CINEMA ✦</div>',
+        "<h2 class='welcome-title'>✦ WELCOME TO YOUR CINEMA ✦</h2>",
         unsafe_allow_html=True
     )
 
+# =====================================================
+# HEROES PAGE
+# =====================================================
 
-# ==========================================
-# HEROES
-# ==========================================
-
-elif selected_page == "🎭 HEROES":
+elif navigation == "🎭 HEROES":
 
     st.markdown(
-        '<div class="section-title">✦ HERO PROFILES ✦</div>',
+        "<h2 class='section-title'>✦ EXPLORE YOUR FAVOURITE HEROES ✦</h2>",
         unsafe_allow_html=True
     )
 
-    heroes = (
-        TELUGU_HEROES
-        if language_choice == "Telugu"
-        else HINDI_HEROES
-    )
-
-    default_hero = st.session_state.get(
-        "hero_to_show",
-        heroes[0]
-    )
-
-    if default_hero not in heroes:
-        default_hero = heroes[0]
+    heroes = TELUGU_HEROES if language == "Telugu" else HINDI_HEROES
 
     selected_hero = st.selectbox(
         "SELECT YOUR FAVOURITE HERO",
         heroes,
-        index=heroes.index(default_hero),
-        key="profile_hero"
+        key=f"hero_select_{language}"
     )
 
-    if st.button("✦ VIEW HERO PROFILE ✦"):
-
-        st.session_state.hero_to_show = selected_hero
-        st.session_state.profile_loaded = selected_hero
+    if st.button(
+        "EXPLORE HERO MOVIES",
+        use_container_width=True
+    ):
+        st.session_state.selected_hero = selected_hero
         st.session_state.selected_movie = None
-        st.session_state.hero_movies_loaded = None
-
         st.rerun()
 
-    if st.session_state.profile_loaded == selected_hero:
+    if st.session_state.selected_hero:
 
-        person_id = search_person(selected_hero)
+        hero = st.session_state.selected_hero
 
-        if person_id:
+        st.markdown(
+            f"<h2 class='section-title'>"
+            f"{html.escape(hero.upper())}</h2>",
+            unsafe_allow_html=True
+        )
 
-            person = api_get(
-                f"/person/{person_id}",
-                {"language": "en-US"}
-            )
+        with st.spinner("Discovering movies..."):
+            movies = get_hero_movies(hero, language)
 
-            st.markdown("### ⭐ " + selected_hero)
+        show_movies(movies, f"hero_{language}_{hero}")
 
-            p1, p2 = st.columns([1, 2])
+# =====================================================
+# CATEGORIES PAGE
+# =====================================================
 
-            with p1:
-                if person.get("profile_path"):
-                    st.image(
-                        IMAGE_URL + person["profile_path"],
-                        use_container_width=True
-                    )
-
-            with p2:
-
-                st.write(
-                    "**Name:**",
-                    person.get("name", selected_hero)
-                )
-
-                st.write(
-                    "**Known for:**",
-                    person.get("known_for_department", "Not listed")
-                )
-
-                st.write(
-                    "**Birthday:**",
-                    person.get("birthday") or "Not listed"
-                )
-
-                st.write(
-                    "**Place of birth:**",
-                    person.get("place_of_birth") or "Not listed"
-                )
-
-                st.write(
-                    "**Biography:**",
-                    person.get("biography") or "Biography unavailable."
-                )
-
-            st.markdown("### 🎬 FILMOGRAPHY")
-
-            if st.session_state.hero_movies_loaded != (
-                selected_hero,
-                language_code
-            ):
-
-                with st.spinner("Loading hero movies..."):
-
-                    movies, person_id = get_hero_movies(
-                        selected_hero,
-                        language_code
-                    )
-
-                st.session_state.hero_movies = movies
-
-                st.session_state.hero_movies_loaded = (
-                    selected_hero,
-                    language_code
-                )
-
-            show_movies(
-                st.session_state.hero_movies,
-                "hero"
-            )
-
-        else:
-            st.warning("Hero profile not found in TMDB.")
-
-
-# ==========================================
-# CATEGORIES
-# ==========================================
-
-elif selected_page == "🎬 CATEGORIES":
+elif navigation == "🎬 CATEGORIES":
 
     st.markdown(
-        '<div class="section-title">✦ MOVIE CATEGORIES ✦</div>',
+        "<h2 class='section-title'>✦ EXPLORE MOVIE CATEGORIES ✦</h2>",
         unsafe_allow_html=True
     )
 
-    selected_genre = st.selectbox(
+    categories = list(CATEGORY_IDS.keys())
+
+    selected_category = st.selectbox(
         "SELECT MOVIE CATEGORY",
-        list(GENRES.keys()),
-        key="selected_genre"
+        categories,
+        key=f"category_select_{language}"
     )
 
-    if st.button("✦ EXPLORE CATEGORY ✦"):
-
+    if st.button(
+        "EXPLORE CATEGORY",
+        use_container_width=True
+    ):
+        st.session_state.selected_category = selected_category
         st.session_state.selected_movie = None
+        st.rerun()
+
+    if st.session_state.selected_category:
+
+        category = st.session_state.selected_category
+
+        st.markdown(
+            f"<h2 class='section-title'>"
+            f"{html.escape(category.upper())} MOVIES</h2>",
+            unsafe_allow_html=True
+        )
 
         with st.spinner("Finding movies..."):
+            movies = get_category_movies(category, language)
 
-            results = discover_movies(
-                language_code,
-                GENRES[selected_genre]
-            )
-
-        st.session_state.category_movies = results
-
-        st.session_state.category_loaded = (
-            selected_genre,
-            language_code
+        show_movies(
+            movies,
+            f"category_{language}_{category}"
         )
 
-    if st.session_state.category_loaded:
-
-        loaded_genre, loaded_language = (
-            st.session_state.category_loaded
-        )
-
-        if loaded_language == language_code:
-
-            st.markdown(
-                f"### 🎬 {loaded_genre} MOVIES"
-            )
-
-            show_movies(
-                st.session_state.category_movies,
-                "genre"
-            )
-
-
-# ==========================================
+# =====================================================
 # FOOTER
-# ==========================================
+# =====================================================
 
-st.markdown("""
-<div class="luxury-footer">
+st.markdown(
+    """
+    <div class="luxury-footer">
+        <div class="gold-line"></div>
 
-    <div class="gold-line"></div>
+        <div style="font-family:Cinzel,serif;color:#e8c77b;font-size:19px;">
+            LANKE PRADEEP MOVIES
+        </div>
 
-    <div style="font-family:Cinzel,serif;color:#e8c77b;font-size:19px;">
-        LANKE PRADEEP MOVIES
+        <p>YOUR CINEMA • YOUR EXPERIENCE</p>
+
+        <p>Created by LANKE PRADEEP | AI & ML Project</p>
+
+        <p>Powered by TMDB</p>
     </div>
-
-    <p>YOUR CINEMA • YOUR EXPERIENCE</p>
-
-    <p>Created by LANKE PRADEEP| AI & ML Project</p>
-
-    <p>Powered by TMDB</p>
-
-</div>
-""", unsafe_allow_html=True)
+    """,
+    unsafe_allow_html=True
+)
