@@ -19,11 +19,13 @@ BASE_URL = "https://api.themoviedb.org/3"
 IMAGE_URL = "https://image.tmdb.org/t/p/w500"
 BACKDROP_URL = "https://image.tmdb.org/t/p/w1280"
 
+
 def get_api_key():
     try:
         return st.secrets["TMDB_API_KEY"]
     except Exception:
         return os.environ.get("TMDB_API_KEY", "")
+
 
 API_KEY = get_api_key()
 
@@ -337,12 +339,15 @@ def api_get(endpoint, params=None):
     except requests.RequestException:
         return {}
 
+
 def get_year(movie):
     date = movie.get("release_date", "")
     return date[:4] if len(date) >= 4 else "Year unavailable"
 
+
 def movie_language(language):
     return "te" if language == "Telugu" else "hi"
+
 
 # ==========================================
 # SEARCH PERSON
@@ -367,6 +372,7 @@ def search_person(name):
             return (exact[0] if exact else results[0]).get("id")
 
     return None
+
 
 # ==========================================
 # HERO FILMOGRAPHY
@@ -403,6 +409,7 @@ def get_hero_movies(name, language):
 
     return movies, person_id
 
+
 # ==========================================
 # CATEGORY MOVIES
 # ==========================================
@@ -419,7 +426,9 @@ def discover_movies(language, genre_id):
             "include_adult": False
         }
     )
+
     return data.get("results", [])
+
 
 # ==========================================
 # MOVIE DETAILS
@@ -432,8 +441,10 @@ def get_movie_details(movie_id):
         {"append_to_response": "credits"}
     )
 
+
 def money(value):
     return "$" + format(value, ",") if value else "Not listed"
+
 
 def show_movie_details(movie_id):
     details = get_movie_details(movie_id)
@@ -446,8 +457,12 @@ def show_movie_details(movie_id):
     cast = credits.get("cast", [])
     crew = credits.get("crew", [])
 
-    st.markdown('<div class="gold-line"></div>', unsafe_allow_html=True)
+    st.markdown(
+        '<div class="gold-line"></div>',
+        unsafe_allow_html=True
+    )
 
+    # Backdrop appears only after clicking VIEW DETAILS
     if details.get("backdrop_path"):
         st.image(
             BACKDROP_URL + details["backdrop_path"],
@@ -472,34 +487,65 @@ def show_movie_details(movie_id):
 
     with right:
         rating = details.get("vote_average") or 0
+
         st.metric("TMDB Rating", f"⭐ {rating:.1f}/10")
-        st.write("**Release date:**", details.get("release_date") or "Not listed")
+
+        st.write(
+            "**Release date:**",
+            details.get("release_date") or "Not listed"
+        )
+
         st.write("**Year:**", get_year(details))
+
         st.write(
             "**Runtime:**",
             f"{details['runtime']} minutes"
             if details.get("runtime") else "Not listed"
         )
-        st.write("**Status:**", details.get("status") or "Not listed")
-        st.write("**Original title:**", details.get("original_title") or "Not listed")
 
-        genres = ", ".join(g["name"] for g in details.get("genres", []))
+        st.write(
+            "**Status:**",
+            details.get("status") or "Not listed"
+        )
+
+        st.write(
+            "**Original title:**",
+            details.get("original_title") or "Not listed"
+        )
+
+        genres = ", ".join(
+            g["name"] for g in details.get("genres", [])
+        )
+
         st.write("**Genres:**", genres or "Not listed")
 
         countries = ", ".join(
             c["name"] for c in details.get("production_countries", [])
         )
+
         st.write("**Countries:**", countries or "Not listed")
 
     st.markdown("### ✨ Story")
-    st.write(details.get("overview") or "Story information not available.")
 
-    directors = [p["name"] for p in crew if p.get("job") == "Director"]
+    st.write(
+        details.get("overview") or "Story information not available."
+    )
+
+    directors = [
+        p["name"] for p in crew
+        if p.get("job") == "Director"
+    ]
+
     writers = [
         p["name"] for p in crew
         if p.get("job") in ["Writer", "Screenplay", "Story"]
     ]
-    producers = [p["name"] for p in crew if p.get("job") == "Producer"]
+
+    producers = [
+        p["name"] for p in crew
+        if p.get("job") == "Producer"
+    ]
+
     music = [
         p["name"] for p in crew
         if p.get("job") in ["Original Music Composer", "Music"]
@@ -512,12 +558,14 @@ def show_movie_details(movie_id):
     with c1:
         st.write("**Director**")
         st.write(", ".join(dict.fromkeys(directors)) or "Not listed")
+
         st.write("**Writers**")
         st.write(", ".join(dict.fromkeys(writers)) or "Not listed")
 
     with c2:
         st.write("**Producers**")
         st.write(", ".join(dict.fromkeys(producers)) or "Not listed")
+
         st.write("**Music**")
         st.write(", ".join(dict.fromkeys(music)) or "Not listed")
 
@@ -549,13 +597,20 @@ def show_movie_details(movie_id):
     )
 
     st.write("**Spoken languages:**", languages or "Not listed")
-    st.markdown('<div class="gold-line"></div>', unsafe_allow_html=True)
+
+    st.markdown(
+        '<div class="gold-line"></div>',
+        unsafe_allow_html=True
+    )
+
 
 # ==========================================
-# MOVIE CARDS WITH POSTERS
+# MOVIE LIST
+# NO POSTERS UNTIL VIEW DETAILS IS CLICKED
 # ==========================================
 
 def show_movies(movies, key_prefix):
+
     if not movies:
         st.info("No matching movies found in TMDB.")
         return
@@ -563,6 +618,7 @@ def show_movies(movies, key_prefix):
     st.write(f"**{len(movies)} movies found**")
 
     for index, movie in enumerate(movies):
+
         movie_id = movie.get("id")
 
         if not movie_id:
@@ -571,38 +627,33 @@ def show_movies(movies, key_prefix):
         title = movie.get("title") or "Untitled"
         year = get_year(movie)
         rating = movie.get("vote_average") or 0
-        poster = movie.get("poster_path")
 
         with st.container(border=True):
-            poster_col, info_col = st.columns([1, 2.5])
 
-            with poster_col:
-                if poster:
-                    st.image(
-                        IMAGE_URL + poster,
-                        use_container_width=True
-                    )
+            st.markdown(
+                f"### 🎬 {html.escape(title)}"
+            )
+
+            st.write(f"📅 **Year:** {year}")
+
+            st.write(f"⭐ **Rating:** {rating:.1f}/10")
+
+            if st.button(
+                "VIEW DETAILS",
+                key=f"{key_prefix}_{movie_id}_{index}"
+            ):
+
+                if st.session_state.selected_movie == movie_id:
+                    st.session_state.selected_movie = None
                 else:
-                    st.info("Poster unavailable")
+                    st.session_state.selected_movie = movie_id
 
-            with info_col:
-                st.markdown(f"### {html.escape(title)}")
-                st.write(f"📅 **Year:** {year}")
-                st.write(f"⭐ **Rating:** {rating:.1f}/10")
+                st.rerun()
 
-                if st.button(
-                    "VIEW DETAILS",
-                    key=f"{key_prefix}_{movie_id}_{index}"
-                ):
-                    if st.session_state.selected_movie == movie_id:
-                        st.session_state.selected_movie = None
-                    else:
-                        st.session_state.selected_movie = movie_id
-
-                    st.rerun()
-
+            # Only the selected movie opens its poster and details
             if st.session_state.selected_movie == movie_id:
                 show_movie_details(movie_id)
+
 
 # ==========================================
 # MAIN HEADER
@@ -613,18 +664,24 @@ st.markdown("""
     <div style="color:#c5a65a;letter-spacing:3px;font-size:11px;">
         THE ULTIMATE CINEMA EXPERIENCE
     </div>
+
     <h1>LANKE PRADEEP MOVIES</h1>
+
     <div class="gold-line"></div>
+
     <p>DISCOVER • EXPLORE • ENJOY</p>
+
     <div style="color:#bca979;font-size:12px;">
         TELUGU CINEMA | HINDI CINEMA
     </div>
 </div>
 """, unsafe_allow_html=True)
 
+
 if not API_KEY:
     st.error("TMDB API key not found. Check Streamlit Secrets.")
     st.stop()
+
 
 # ==========================================
 # LANGUAGE SELECTOR
@@ -639,14 +696,20 @@ language_choice = st.radio(
 
 language_code = movie_language(language_choice)
 
+
 if st.session_state.last_language != language_code:
+
     st.session_state.selected_movie = None
     st.session_state.last_language = language_code
+
     st.session_state.category_movies = []
     st.session_state.category_loaded = None
+
     st.session_state.hero_movies = []
     st.session_state.hero_movies_loaded = None
+
     st.session_state.profile_loaded = None
+
 
 # ==========================================
 # CINEMATIC NAVIGATION
@@ -657,7 +720,11 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-pages = ["🏠 HOME", "🎭 HEROES", "🎬 CATEGORIES"]
+pages = [
+    "🏠 HOME",
+    "🎭 HEROES",
+    "🎬 CATEGORIES"
+]
 
 selected_page = st.radio(
     "CINEMATIC NAVIGATION",
@@ -666,6 +733,7 @@ selected_page = st.radio(
     label_visibility="collapsed",
     key="cinematic_navigation"
 )
+
 
 # ==========================================
 # HOME
@@ -678,6 +746,7 @@ if selected_page == "🏠 HOME":
         unsafe_allow_html=True
     )
 
+
 # ==========================================
 # HEROES
 # ==========================================
@@ -689,9 +758,16 @@ elif selected_page == "🎭 HEROES":
         unsafe_allow_html=True
     )
 
-    heroes = TELUGU_HEROES if language_choice == "Telugu" else HINDI_HEROES
+    heroes = (
+        TELUGU_HEROES
+        if language_choice == "Telugu"
+        else HINDI_HEROES
+    )
 
-    default_hero = st.session_state.get("hero_to_show", heroes[0])
+    default_hero = st.session_state.get(
+        "hero_to_show",
+        heroes[0]
+    )
 
     if default_hero not in heroes:
         default_hero = heroes[0]
@@ -704,10 +780,12 @@ elif selected_page == "🎭 HEROES":
     )
 
     if st.button("✦ VIEW HERO PROFILE ✦"):
+
         st.session_state.hero_to_show = selected_hero
         st.session_state.profile_loaded = selected_hero
         st.session_state.selected_movie = None
         st.session_state.hero_movies_loaded = None
+
         st.rerun()
 
     if st.session_state.profile_loaded == selected_hero:
@@ -715,6 +793,7 @@ elif selected_page == "🎭 HEROES":
         person_id = search_person(selected_hero)
 
         if person_id:
+
             person = api_get(
                 f"/person/{person_id}",
                 {"language": "en-US"}
@@ -732,19 +811,27 @@ elif selected_page == "🎭 HEROES":
                     )
 
             with p2:
-                st.write("**Name:**", person.get("name", selected_hero))
+
+                st.write(
+                    "**Name:**",
+                    person.get("name", selected_hero)
+                )
+
                 st.write(
                     "**Known for:**",
                     person.get("known_for_department", "Not listed")
                 )
+
                 st.write(
                     "**Birthday:**",
                     person.get("birthday") or "Not listed"
                 )
+
                 st.write(
                     "**Place of birth:**",
                     person.get("place_of_birth") or "Not listed"
                 )
+
                 st.write(
                     "**Biography:**",
                     person.get("biography") or "Biography unavailable."
@@ -753,23 +840,32 @@ elif selected_page == "🎭 HEROES":
             st.markdown("### 🎬 FILMOGRAPHY")
 
             if st.session_state.hero_movies_loaded != (
-                selected_hero, language_code
+                selected_hero,
+                language_code
             ):
+
                 with st.spinner("Loading hero movies..."):
+
                     movies, person_id = get_hero_movies(
                         selected_hero,
                         language_code
                     )
 
                 st.session_state.hero_movies = movies
+
                 st.session_state.hero_movies_loaded = (
-                    selected_hero, language_code
+                    selected_hero,
+                    language_code
                 )
 
-            show_movies(st.session_state.hero_movies, "hero")
+            show_movies(
+                st.session_state.hero_movies,
+                "hero"
+            )
 
         else:
             st.warning("Hero profile not found in TMDB.")
+
 
 # ==========================================
 # CATEGORIES
@@ -789,28 +885,40 @@ elif selected_page == "🎬 CATEGORIES":
     )
 
     if st.button("✦ EXPLORE CATEGORY ✦"):
+
         st.session_state.selected_movie = None
 
         with st.spinner("Finding movies..."):
+
             results = discover_movies(
                 language_code,
                 GENRES[selected_genre]
             )
 
         st.session_state.category_movies = results
+
         st.session_state.category_loaded = (
-            selected_genre, language_code
+            selected_genre,
+            language_code
         )
 
     if st.session_state.category_loaded:
-        loaded_genre, loaded_language = st.session_state.category_loaded
+
+        loaded_genre, loaded_language = (
+            st.session_state.category_loaded
+        )
 
         if loaded_language == language_code:
-            st.markdown(f"### 🎬 {loaded_genre} MOVIES")
+
+            st.markdown(
+                f"### 🎬 {loaded_genre} MOVIES"
+            )
+
             show_movies(
                 st.session_state.category_movies,
                 "genre"
             )
+
 
 # ==========================================
 # FOOTER
@@ -818,12 +926,18 @@ elif selected_page == "🎬 CATEGORIES":
 
 st.markdown("""
 <div class="luxury-footer">
+
     <div class="gold-line"></div>
+
     <div style="font-family:Cinzel,serif;color:#e8c77b;font-size:19px;">
         LANKE PRADEEP MOVIES
     </div>
+
     <p>YOUR CINEMA • YOUR EXPERIENCE</p>
+
     <p>Created by LANKE PRADEEP| AI & ML Project</p>
+
     <p>Powered by TMDB</p>
+
 </div>
 """, unsafe_allow_html=True)
