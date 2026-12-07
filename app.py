@@ -28,26 +28,24 @@ HEROES = {
     ]
 }
 
-LANGUAGES = {"Telugu": "te", "Hindi": "hi"}
+LANGUAGES = {
+    "Telugu": "te",
+    "Hindi": "hi"
+}
 
-# Add verified roles using TMDB movie ID as the key.
-# Example:
-# VERIFIED_ROLES = {
-#   12345: {
-#       "heroine": ("Actress", "Character"),
-#       "villain": ("Actor", "Character")
-#   }
-# }
+# Add verified heroine and villain details here.
+# Use the TMDB movie ID as the dictionary key.
 VERIFIED_ROLES = {}
 
 
-def api_get(url, params):
+def api_get(endpoint, params):
+    url = "https://api.themoviedb.org/3/" + endpoint
     response = requests.get(url, params=params, timeout=25)
     response.raise_for_status()
     return response.json()
 
 
-def get_key():
+def get_api_key():
     try:
         return st.secrets["TMDB_API_KEY"]
     except Exception:
@@ -55,39 +53,46 @@ def get_key():
 
 
 @st.cache_data(ttl=3600)
-def find_person(api_key, name):
+def search_hero(api_key, hero):
     data = api_get(
-        "https://api.themoviedb.org/3/search/person",
-        {"api_key": api_key, "query": name}
+        "search/person",
+        {"api_key": api_key, "query": hero}
     )
-    results = data.get("results", [])
-    return results[0] if results else None
+
+    people = data.get("results", [])
+    return people[0] if people else None
 
 
 @st.cache_data(ttl=3600)
-def find_movies(api_key, person_id, language):
+def get_movies(api_key, person_id, language):
     data = api_get(
-        f"https://api.themoviedb.org/3/person/{person_id}/movie_credits",
+        f"person/{person_id}/movie_credits",
         {"api_key": api_key}
     )
 
-    movies = [
-        m for m in data.get("cast", [])
-        if m.get("original_language") == language
-        and m.get("release_date")
-    ]
+    movies = {}
 
-    movies.sort(
+    for movie in data.get("cast", []):
+        if (
+            movie.get("original_language") == language
+            and movie.get("release_date")
+            and movie.get("title")
+        ):
+            movie_id = movie.get("id")
+            if movie_id:
+                movies[movie_id] = movie
+
+    return sorted(
+        movies.values(),
         key=lambda m: m.get("release_date", ""),
         reverse=True
     )
-    return movies
 
 
 @st.cache_data(ttl=3600)
-def movie_info(api_key, movie_id):
+def get_movie_details(api_key, movie_id):
     return api_get(
-        f"https://api.themoviedb.org/3/movie/{movie_id}",
+        f"movie/{movie_id}",
         {
             "api_key": api_key,
             "append_to_response": "credits"
@@ -95,9 +100,9 @@ def movie_info(api_key, movie_id):
     )
 
 
-def display_details(api_key, movie, hero):
-    info = movie_info(api_key, movie["id"])
-    cast = info.get("credits", {}).get("cast", [])
+def show_movie_details(api_key, movie, hero):
+    details = get_movie_details(api_key, movie["id"])
+    cast = details.get("credits", {}).get("cast", [])
 
     st.markdown("### ⭐ Hero")
     st.write("**Actor:**", hero)
@@ -109,70 +114,79 @@ def display_details(api_key, movie, hero):
     roles = VERIFIED_ROLES.get(movie["id"], {})
 
     st.markdown("### 🌸 Heroine")
-    if roles.get("heroine"):
-        actress, character = roles["heroine"]
-        st.write("**Actress:**", actress)
-        st.write("**Character:**", character)
+    heroine = roles.get("heroine")
+
+    if heroine:
+        st.write("**Actress:**", heroine[0])
+        st.write("**Character:**", heroine[1])
     else:
         st.info("Heroine role not verified.")
-        female_cast = [p for p in cast if p.get("gender") == 1]
-        for person in female_cast[:5]:
+        for person in [
+            p for p in cast if p.get("gender") == 1
+        ][:5]:
             st.write(
                 f"• {person.get('name')} — "
-                f"{person.get('character') or 'Character unavailable'}"
+                f"{person.get('character') or 'Not available'}"
             )
 
     st.markdown("### 🦹 Villain")
-    if roles.get("villain"):
-        actor, character = roles["villain"]
-        st.write("**Actor:**", actor)
-        st.write("**Character:**", character)
+    villain = roles.get("villain")
+
+    if villain:
+        st.write("**Actor:**", villain[0])
+        st.write("**Character:**", villain[1])
     else:
         st.info("Villain role not verified.")
 
-    st.markdown("### 🎭 Other Cast")
+    st.markdown("### 🎭 Other Cast Members")
     for person in cast[:15]:
         st.write(
             f"• {person.get('name', 'Unknown')} — "
-            f"{person.get('character') or 'Character unavailable'}"
+            f"{person.get('character') or 'Not available'}"
         )
 
 
-api_key = get_key()
+api_key = get_api_key()
 
 if not api_key:
-    st.error("TMDB API key missing. Add it in Streamlit Secrets.")
+    st.error(
+        "TMDB API key missing. Add TMDB_API_KEY "
+        "in Streamlit Settings → Secrets."
+    )
     st.stop()
 
-language = st.selectbox(
+language_name = st.selectbox(
     "🌐 Select Language",
-    list(HEROES.keys())
+    ["Telugu", "Hindi"]
 )
 
 hero = st.selectbox(
-    "⭐ Select Favourite Hero",
-    HEROES[language]
+    "⭐ Select Your Favourite Hero",
+    HEROES[language_name]
 )
 
 if st.button("🎬 Recommend Movies", use_container_width=True):
     try:
-        with st.spinner("Searching movies..."):
-            person = find_person(api_key, hero)
+        with st.spinner("Finding movies..."):
+            person = search_hero(api_key, hero)
 
             if not person:
                 st.warning("Hero not found.")
                 st.stop()
 
-            movies = find_movies(
+            movies = get_movies(
                 api_key,
                 person["id"],
-                LANGUAGES[language]
+                LANGUAGES[language_name]
             )
 
         if not movies:
             st.warning("No matching movies found.")
         else:
-            st.success(f"Found {len(movies)} movie records!")
+            st.success(
+                f"Found {len(movies)} available movie records!"
+            )
+
             st.markdown("## 🎥 Movie Collection")
 
             for movie in movies:
@@ -180,29 +194,33 @@ if st.button("🎬 Recommend Movies", use_container_width=True):
                 year = movie.get("release_date", "")[:4]
 
                 with st.expander(f"🎬 {title} ({year})"):
-                    poster = movie.get("poster_path")
-                    if poster:
+                    if movie.get("poster_path"):
                         st.image(
-                            "https://image.tmdb.org/t/p/w500" + poster,
+                            "https://image.tmdb.org/t/p/w500"
+                            + movie["poster_path"],
                             width=180
                         )
 
                     st.write(
                         "**Release date:**",
-                        movie.get("release_date", "Not available")
+                        movie.get("release_date")
                     )
+
                     st.write(
-                        "**Overview:**",
-                        movie.get("overview") or "Not available"
+                        "**Hero's credited role:**",
+                        movie.get("character") or "Not available"
                     )
 
                     try:
-                        display_details(api_key, movie, hero)
+                        show_movie_details(api_key, movie, hero)
                     except requests.exceptions.RequestException:
-                        st.warning("Cast details could not be loaded.")
+                        st.warning("Could not load cast details.")
 
     except requests.exceptions.RequestException:
-        st.error("Connection problem. Check your internet and API key.")
+        st.error(
+            "Connection error. Check your internet connection "
+            "and TMDB API key."
+        )
     except Exception as error:
         st.error(f"Error: {error}")
 
