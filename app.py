@@ -252,6 +252,32 @@ HEROINE_ALIASES = {
 VILLAIN_OVERRIDES = {}
 
 # =====================================================
+# KALYAN RAM FILMOGRAPHY FALLBACK
+# =====================================================
+
+KALYAN_RAM_FILMS = [
+    "Arjun S/O Vyjayanthi",
+    "Devil",
+    "Amigos",
+    "Bimbisara",
+    "Entha Manchivaadavuraa",
+    "118",
+    "Naa Nuvve",
+    "MLA",
+    "Ism",
+    "Sher",
+    "Pataas",
+    "Om 3D",
+    "Kalyan Ram Kathi",
+    "Jayeebhava",
+    "Hare Ram",
+    "Vijayadasami",
+    "Lakshmi Kalyanam",
+    "Asadhyudu",
+    "Athanokkade"
+]
+
+# =====================================================
 # SESSION STATE
 # =====================================================
 
@@ -582,7 +608,7 @@ def find_hero(hero_name):
     return search_person_id(hero_name, aliases)
 
 # =====================================================
-# HERO MOVIES - MAIN ROLES
+# HERO MOVIES - IMPROVED
 # =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -616,12 +642,37 @@ def get_hero_movies(hero_name, language):
         "archive footage"
     ]
 
-    # Allow the first nine cast positions.
-    # This is less restrictive than the previous 0-2 filter.
-    # It helps include more of Kalyan Ram's credited films.
+    def is_excluded(movie):
 
-    max_cast_order = 8
+        title = (
+            movie.get("title")
+            or movie.get("original_title")
+            or ""
+        )
 
+        normalized_title = normalize_name(title)
+
+        # Remove Kannappa from Prabhas movies.
+        if hero_name == "Prabhas" and normalized_title == "kannappa":
+            return True
+
+        # Remove guest appearances in NTR biographical films.
+        if hero_name == "Kalyan Ram" and normalized_title in [
+            "ntrkathanayakudu",
+            "ntrmahanayakudu"
+        ]:
+            return True
+
+        character = (
+            movie.get("character") or ""
+        ).lower()
+
+        if any(word in character for word in excluded_role_words):
+            return True
+
+        return False
+
+    # First load the actual TMDB acting credits.
     for movie in credits.get("cast", []):
 
         movie_id = movie.get("id")
@@ -629,42 +680,89 @@ def get_hero_movies(hero_name, language):
         if not movie_id or movie_id in seen:
             continue
 
-        if movie.get("original_language") != language_code:
+        if is_excluded(movie):
             continue
 
-        try:
-            cast_order = int(movie.get("order", 999))
-        except (ValueError, TypeError):
-            cast_order = 999
+        # Normal filtering for all heroes.
+        if hero_name != "Kalyan Ram":
 
-        if cast_order > max_cast_order:
-            continue
+            if movie.get("original_language") != language_code:
+                continue
 
-        character = (movie.get("character") or "").lower()
+            try:
+                cast_order = int(movie.get("order", 999))
+            except (ValueError, TypeError):
+                cast_order = 999
 
-        if any(word in character for word in excluded_role_words):
-            continue
-
-        # Exclude known non-lead Kalyan Ram appearances
-        # while keeping his other credited Telugu movies.
-        if hero_name == "Kalyan Ram":
-            excluded_titles = [
-                "ntr kathanayakudu",
-                "ntr mahanayakudu",
-                "january 12 vidudala"
-            ]
-
-            original_title = (
-                movie.get("title") or ""
-            ).lower()
-
-            if original_title in excluded_titles:
+            if cast_order > 8:
                 continue
 
         seen.add(movie_id)
 
         movie["display_title"] = get_english_title(movie_id)
         filtered.append(movie)
+
+    # Kalyan Ram fallback.
+    # Search known films and verify the actor appears in
+    # the movie's TMDB cast credits before adding the result.
+    if hero_name == "Kalyan Ram" and language == "Telugu":
+
+        for film_title in KALYAN_RAM_FILMS:
+
+            search_data = tmdb_get(
+                "/search/movie",
+                {
+                    "query": film_title,
+                    "include_adult": False,
+                    "page": 1
+                }
+            )
+
+            for movie in search_data.get("results", []):
+
+                movie_id = movie.get("id")
+
+                if not movie_id or movie_id in seen:
+                    continue
+
+                if movie.get("original_language") != "te":
+                    continue
+
+                if is_excluded(movie):
+                    continue
+
+                result_title = normalize_name(
+                    movie.get("title", "")
+                )
+
+                requested_title = normalize_name(film_title)
+
+                if (
+                    result_title != requested_title
+                    and requested_title not in result_title
+                ):
+                    continue
+
+                movie_credits = tmdb_get(
+                    f"/movie/{movie_id}/credits"
+                )
+
+                cast_members = movie_credits.get("cast", [])
+
+                actor_found = any(
+                    member.get("id") == person_id
+                    for member in cast_members
+                )
+
+                if not actor_found:
+                    continue
+
+                seen.add(movie_id)
+
+                movie["display_title"] = get_english_title(movie_id)
+                filtered.append(movie)
+
+                break
 
     filtered.sort(
         key=lambda x: x.get("release_date") or "",
