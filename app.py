@@ -1365,7 +1365,7 @@ st.html("""
     </div>
 
     <p>YOUR CINEMA • YOUR EXPERIENCE</p>
-    <p>Created by LANKE PRADEEP | AI & ML Project</p>
+    <p>Created by LANKE PRADEEP  | AI & ML Project</p>
     <p>Powered by TMDB</p>
 </div>
 """)
