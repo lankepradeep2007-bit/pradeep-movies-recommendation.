@@ -91,7 +91,7 @@ st.markdown("""
     padding: 12px 18px 30px;
 }
 
-/* MAIN HEADER */
+/* HEADER */
 
 .luxury-header {
     text-align: center;
@@ -223,17 +223,7 @@ div[data-testid="stButton"] button[kind="primary"] {
     box-shadow: 0 0 15px #ffbd39;
 }
 
-/* MOVIE LIST PANEL */
-
-.movie-list-panel {
-    background: linear-gradient(145deg, #190d37, #100d29);
-    border: 2px solid #9c36ff;
-    border-radius: 17px;
-    padding: 14px;
-    box-shadow: 0 0 13px rgba(153, 45, 255, .3);
-}
-
-/* SELECTED MOVIE PANEL */
+/* SELECTED MOVIE DETAILS */
 
 .movie-detail-panel {
     background:
@@ -243,6 +233,7 @@ div[data-testid="stButton"] button[kind="primary"] {
     border-radius: 17px;
     padding: 15px;
     box-shadow: 0 0 14px rgba(255, 175, 35, .35);
+    margin: 8px 0 20px;
 }
 
 .movie-heading {
@@ -259,12 +250,6 @@ div[data-testid="stButton"] button[kind="primary"] {
     line-height: 2;
     color: white;
     margin: 12px 0;
-}
-
-.selected-label {
-    color: #ffd34f;
-    font-size: 15px;
-    font-weight: 900;
 }
 
 /* FOOTER */
@@ -289,7 +274,7 @@ div[data-testid="stButton"] button[kind="primary"] {
     font-size: 13px;
 }
 
-/* MOBILE RESPONSIVE */
+/* MOBILE DESIGN */
 
 @media screen and (max-width: 700px) {
 
@@ -329,14 +314,13 @@ div[data-testid="stButton"] button[kind="primary"] {
     .movie-heading {
         font-size: 22px;
     }
-
 }
 
 </style>
 """, unsafe_allow_html=True)
 
 # ==========================================
-# TMDB API FUNCTION
+# API FUNCTION
 # ==========================================
 
 def api_get(endpoint, params=None):
@@ -443,7 +427,7 @@ def get_movie_details(movie_id):
     )
 
 # ==========================================
-# SHOW SELECTED MOVIE DETAILS
+# DISPLAY MOVIE DETAILS
 # ==========================================
 
 def show_movie_details(movie, hero):
@@ -454,14 +438,14 @@ def show_movie_details(movie, hero):
         st.warning("Movie details are unavailable.")
         return
 
-    # POSTER APPEARS ONLY AFTER CLICKING
+    # POSTER OF SELECTED MOVIE ONLY
 
     poster = details.get("poster_path")
 
     if poster:
         st.image(
             IMAGE_URL + poster,
-            use_container_width=True
+            width=280
         )
     else:
         st.info("Movie poster is not available.")
@@ -649,7 +633,7 @@ if "active_hero" in st.session_state:
             st.session_state["selected_movie_id"] = None
 
         # ==================================
-        # MOVIE LIST - NAMES AND YEARS ONLY
+        # MOVIE LIST
         # ==================================
 
         st.markdown(
@@ -657,13 +641,14 @@ if "active_hero" in st.session_state:
             unsafe_allow_html=True
         )
 
-        st.markdown(
-            f"### ⭐ Movies of {active_hero}"
-        )
+        st.markdown(f"### ⭐ Movies of {active_hero}")
 
         st.caption(
-            "Click a movie name to see its poster and details below."
+            "Click any movie name to see its poster and details directly below it."
         )
+
+        # Each movie has its own button.
+        # Only the selected movie shows its poster and details.
 
         for movie in movies:
 
@@ -690,45 +675,28 @@ if "active_hero" in st.session_state:
                 st.session_state["selected_movie_id"] = movie["id"]
                 st.rerun()
 
-        # ==================================
-        # POSTER AND DETAILS BELOW THE LIST
-        # ==================================
+            # ==================================
+            # DETAILS DIRECTLY UNDER SELECTED MOVIE
+            # ==================================
 
-        selected_movie = next(
-            (
-                m for m in movies
-                if m["id"] == st.session_state["selected_movie_id"]
-            ),
-            None
-        )
+            if st.session_state["selected_movie_id"] == movie["id"]:
 
-        st.divider()
+                st.markdown(
+                    '<div class="movie-detail-panel">',
+                    unsafe_allow_html=True
+                )
 
-        if selected_movie:
+                st.markdown(
+                    '<div class="movie-heading">🎥 SELECTED MOVIE</div>',
+                    unsafe_allow_html=True
+                )
 
-            st.markdown(
-                '<div class="section-heading">🎥 SELECTED MOVIE</div>',
-                unsafe_allow_html=True
-            )
+                show_movie_details(
+                    movie,
+                    active_hero
+                )
 
-            st.markdown(
-                '<div class="movie-detail-panel">',
-                unsafe_allow_html=True
-            )
-
-            show_movie_details(
-                selected_movie,
-                active_hero
-            )
-
-            st.markdown("</div>", unsafe_allow_html=True)
-
-        else:
-
-            st.info(
-                "👆 Select any movie above. Its poster and details "
-                "will appear here."
-            )
+                st.markdown("</div>", unsafe_allow_html=True)
 
 # ==========================================
 # FOOTER
