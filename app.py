@@ -3,7 +3,6 @@ import streamlit as st
 import requests
 import os
 import html
-import re
 
 # =====================================================
 # PAGE CONFIGURATION
@@ -51,10 +50,6 @@ HINDI_HEROES = [
     "Saif Ali Khan", "Sanjay Dutt"
 ]
 
-# =====================================================
-# HERO ALIASES
-# =====================================================
-
 HERO_ALIASES = {
     "Jr NTR": ["N. T. Rama Rao Jr.", "NTR", "Jr. NTR"],
     "Naga Chaitanya": ["Naga Chaitanya Akkineni"],
@@ -73,8 +68,7 @@ KNOWN_HERO_IDS = {
     "Balakrishna": 150529
 }
 
-# Optional manual villain names.
-# Add a movie TMDB ID and the actor/character when verified.
+# Add verified villain details here if desired.
 # Example: VILLAIN_OVERRIDES[12345] = "Actor Name as Character"
 VILLAIN_OVERRIDES = {}
 
@@ -86,7 +80,11 @@ defaults = {
     "selected_movie": None,
     "selected_language": "Telugu",
     "selected_hero": None,
-    "selected_category": None
+    "selected_category": None,
+    "active_director": None,
+    "active_heroine": None,
+    "director_results": [],
+    "heroine_results": []
 }
 
 for key, value in defaults.items():
@@ -94,7 +92,7 @@ for key, value in defaults.items():
         st.session_state[key] = value
 
 # =====================================================
-# CINEMATIC CSS
+# CINEMATIC DESIGN - ORIGINAL BLACK AND GOLD
 # =====================================================
 
 st.markdown("""
@@ -259,7 +257,7 @@ div[data-testid="stRadio"] label {
 """, unsafe_allow_html=True)
 
 # =====================================================
-# TMDB REQUEST FUNCTION - ENGLISH
+# TMDB REQUEST - ENGLISH
 # =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -292,38 +290,27 @@ def tmdb_get(endpoint, params=None):
         return {}
 
 # =====================================================
-# CHECK FOR NON-ENGLISH SCRIPT
-# =====================================================
-
-def contains_telugu_script(value):
-    return bool(re.search(r"[\u0C00-\u0C7F]", value or ""))
-
-# =====================================================
-# GET ENGLISH MOVIE TITLE
+# ENGLISH MOVIE TITLE
 # =====================================================
 
 @st.cache_data(ttl=86400, show_spinner=False)
 def get_english_title(movie_id):
 
     details = tmdb_get(f"/movie/{movie_id}")
-
     title = details.get("title", "")
 
-    if title and not contains_telugu_script(title):
+    if title:
         return title
 
-    # Try English alternative titles
     alternatives = tmdb_get(
         f"/movie/{movie_id}/alternative_titles"
     )
 
     for item in alternatives.get("titles", []):
-        country = item.get("iso_3166_1", "")
-        alt_title = item.get("title", "")
 
-        if country in ["US", "GB", "IN"] and alt_title:
-            if not contains_telugu_script(alt_title):
-                return alt_title
+        if item.get("iso_3166_1") in ["US", "GB", "IN"]:
+            if item.get("title"):
+                return item["title"]
 
     return "English title unavailable"
 
@@ -341,6 +328,7 @@ def find_hero(hero_name):
     names.extend(HERO_ALIASES.get(hero_name, []))
 
     for name in names:
+
         data = tmdb_get(
             "/search/person",
             {"query": name, "include_adult": False}
@@ -354,6 +342,7 @@ def find_hero(hero_name):
         query = name.lower().replace(".", "").strip()
 
         for person in results:
+
             result_name = (
                 person.get("name", "")
                 .lower()
@@ -369,7 +358,7 @@ def find_hero(hero_name):
     return None
 
 # =====================================================
-# GET MAIN HERO MOVIES
+# MAIN HERO MOVIES
 # =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -381,8 +370,7 @@ def get_hero_movies(hero_name, language):
         return []
 
     credits = tmdb_get(
-        f"/person/{person_id}/movie_credits",
-        {"language": "en-US"}
+        f"/person/{person_id}/movie_credits"
     )
 
     language_code = "te" if language == "Telugu" else "hi"
@@ -408,7 +396,6 @@ def get_hero_movies(hero_name, language):
         except (ValueError, TypeError):
             cast_order = 999
 
-        # First three billing positions only
         if cast_order > 2:
             continue
 
@@ -427,10 +414,7 @@ def get_hero_movies(hero_name, language):
             continue
 
         seen.add(movie_id)
-
-        # Use English title where available
         movie["display_title"] = get_english_title(movie_id)
-
         filtered.append(movie)
 
     filtered.sort(
@@ -481,14 +465,103 @@ def get_category_movies(category, language):
     return movies
 
 # =====================================================
-# MOVIE DETAILS, CAST, HEROINE, DIRECTOR
+# SEARCH DIRECTORS AND HEROINES
+# =====================================================
+
+@st.cache_data(ttl=86400, show_spinner=False)
+def search_people(name):
+
+    if not name.strip():
+        return []
+
+    data = tmdb_get(
+        "/search/person",
+        {
+            "query": name,
+            "include_adult": False
+        }
+    )
+
+    return data.get("results", [])
+
+# =====================================================
+# GET DIRECTOR / HEROINE MOVIES
+# =====================================================
+
+@st.cache_data(ttl=3600, show_spinner=False)
+def get_person_movies(person_id, language, person_type):
+
+    credits = tmdb_get(
+        f"/person/{person_id}/movie_credits"
+    )
+
+    language_code = "te" if language == "Telugu" else "hi"
+
+    movies = []
+
+    if person_type == "Director":
+
+        for movie in credits.get("crew", []):
+
+            if movie.get("job") != "Director":
+                continue
+
+            if movie.get("original_language") != language_code:
+                continue
+
+            if not movie.get("release_date"):
+                continue
+
+            movies.append(movie)
+
+    else:
+
+        for movie in credits.get("cast", []):
+
+            if movie.get("original_language") != language_code:
+                continue
+
+            if not movie.get("release_date"):
+                continue
+
+            # Lead billing positions
+            try:
+                order = int(movie.get("order", 999))
+            except (ValueError, TypeError):
+                order = 999
+
+            if order > 2:
+                continue
+
+            movies.append(movie)
+
+    unique = {
+        movie["id"]: movie
+        for movie in movies
+        if movie.get("id")
+    }
+
+    result = list(unique.values())
+
+    for movie in result:
+        movie["display_title"] = get_english_title(movie["id"])
+
+    result.sort(
+        key=lambda x: x.get("release_date", ""),
+        reverse=True
+    )
+
+    return result
+
+# =====================================================
+# MOVIE DETAILS
 # =====================================================
 
 def show_movie_details(movie_id):
 
     details = tmdb_get(
         f"/movie/{movie_id}",
-        {"append_to_response": "credits", "language": "en-US"}
+        {"append_to_response": "credits"}
     )
 
     if not details:
@@ -496,11 +569,8 @@ def show_movie_details(movie_id):
         return
 
     title = details.get("title") or "Title unavailable"
-
-    if contains_telugu_script(title):
-        title = get_english_title(movie_id)
-
     overview = details.get("overview") or "Story information unavailable."
+
     poster = details.get("poster_path")
     backdrop = details.get("backdrop_path")
 
@@ -508,6 +578,7 @@ def show_movie_details(movie_id):
     year = release_date[:4] if release_date != "Unknown" else "Unknown"
 
     rating = details.get("vote_average")
+
     rating_text = (
         f"{rating:.1f}/10"
         if isinstance(rating, (int, float))
@@ -518,7 +589,8 @@ def show_movie_details(movie_id):
     runtime_text = f"{runtime} minutes" if runtime else "Not available"
 
     genres = ", ".join(
-        g.get("name", "") for g in details.get("genres", [])
+        g.get("name", "")
+        for g in details.get("genres", [])
     ) or "Not available"
 
     countries = ", ".join(
@@ -527,6 +599,7 @@ def show_movie_details(movie_id):
     ) or "Not available"
 
     st.markdown("---")
+
     st.markdown(
         f"<h2 class='section-title'>{html.escape(title)}</h2>",
         unsafe_allow_html=True
@@ -541,6 +614,7 @@ def show_movie_details(movie_id):
     col1, col2 = st.columns([1, 2])
 
     with col1:
+
         if poster:
             st.image(
                 IMAGE_URL + "w500" + poster,
@@ -550,6 +624,7 @@ def show_movie_details(movie_id):
             st.info("Poster unavailable.")
 
     with col2:
+
         st.markdown(f"### {title}")
         st.write("**Year:**", year)
         st.write("**Rating:** ⭐", rating_text)
@@ -557,10 +632,6 @@ def show_movie_details(movie_id):
         st.write("**Runtime:**", runtime_text)
         st.write("**Genres:**", genres)
         st.write("**Country:**", countries)
-
-    # ---------------------------------------------
-    # STORY
-    # ---------------------------------------------
 
     st.markdown(
         "<h3 class='detail-heading'>MOVIE STORY</h3>",
@@ -575,14 +646,11 @@ def show_movie_details(movie_id):
     )
     crew = credits.get("crew", [])
 
-    # ---------------------------------------------
     # DIRECTOR
-    # ---------------------------------------------
-
     directors = [
-        person.get("name")
-        for person in crew
-        if person.get("job") == "Director"
+        p.get("name")
+        for p in crew
+        if p.get("job") == "Director"
     ]
 
     st.markdown(
@@ -592,13 +660,10 @@ def show_movie_details(movie_id):
 
     st.write(", ".join(directors) if directors else "Not available")
 
-    # ---------------------------------------------
     # HEROINE / LEAD ACTRESS
-    # ---------------------------------------------
-
     heroines = [
-        person for person in cast
-        if person.get("gender") == 1
+        p for p in cast
+        if p.get("gender") == 1
     ]
 
     st.markdown(
@@ -607,37 +672,36 @@ def show_movie_details(movie_id):
     )
 
     if heroines:
+
         for person in heroines[:5]:
+
             name = person.get("name", "Unknown")
             character = person.get("character") or "Character unavailable"
 
             st.write(f"**{name}** — {character}")
+
     else:
-        st.write("Heroine information not available in TMDB.")
+        st.write("Heroine information not available.")
 
-    # ---------------------------------------------
     # MAIN CAST AND CHARACTERS
-    # ---------------------------------------------
-
     st.markdown(
         "<h3 class='detail-heading'>MAIN CAST & CHARACTERS</h3>",
         unsafe_allow_html=True
     )
 
     if cast:
+
         for person in cast[:20]:
 
             name = person.get("name", "Unknown")
             character = person.get("character") or "Character unavailable"
 
             st.write(f"**{name}** — {character}")
+
     else:
         st.write("Cast information not available.")
 
-    # ---------------------------------------------
-    # VILLAIN / ANTAGONIST
-    # ---------------------------------------------
-
+    # VILLAIN
     st.markdown(
         "<h3 class='detail-heading'>VILLAIN / ANTAGONIST</h3>",
         unsafe_allow_html=True
@@ -649,15 +713,11 @@ def show_movie_details(movie_id):
         st.write(villain)
     else:
         st.info(
-            "TMDB does not provide a reliable villain label for this movie. "
-            "Check the supporting cast and character names above. "
-            "A verified villain name can be added manually."
+            "TMDB does not reliably identify the villain. "
+            "Check the supporting cast and character names above."
         )
 
-    # ---------------------------------------------
     # OTHER CREW
-    # ---------------------------------------------
-
     crew_jobs = [
         ("Music Director", ["Original Music Composer", "Music"]),
         ("Writer", ["Writer", "Screenplay", "Story"]),
@@ -668,16 +728,18 @@ def show_movie_details(movie_id):
     for heading, jobs in crew_jobs:
 
         names = [
-            person.get("name")
-            for person in crew
-            if person.get("job") in jobs and person.get("name")
+            p.get("name")
+            for p in crew
+            if p.get("job") in jobs and p.get("name")
         ]
 
         if names:
+
             st.markdown(
                 f"<h3 class='detail-heading'>{heading.upper()}</h3>",
                 unsafe_allow_html=True
             )
+
             st.write(", ".join(dict.fromkeys(names)))
 
     st.markdown("---")
@@ -689,30 +751,36 @@ def show_movie_details(movie_id):
 def show_movies(movies, key_prefix):
 
     if not movies:
-        st.warning(
-            "No matching main-hero movies found in TMDB. "
-            "Try another hero or language."
-        )
+        st.warning("No matching movies found in TMDB.")
         return
 
     st.markdown(
         f"<p style='text-align:center;color:#c9ad70;'>"
-        f"{len(movies)} MAIN HERO MOVIES FOUND</p>",
+        f"{len(movies)} MOVIES FOUND</p>",
         unsafe_allow_html=True
     )
 
     for index, movie in enumerate(movies):
 
         movie_id = movie.get("id")
+
         if not movie_id:
             continue
 
-        title = movie.get("display_title") or movie.get("title") or "Unknown"
+        title = (
+            movie.get("display_title")
+            or movie.get("title")
+            or "Unknown movie"
+        )
 
-        release_date = movie.get("release_date") or ""
-        year = release_date[:4] if release_date else "Year unavailable"
+        year = (
+            movie.get("release_date", "")[:4]
+            if movie.get("release_date")
+            else "Year unavailable"
+        )
 
         rating = movie.get("vote_average")
+
         rating_text = (
             f"{rating:.1f}/10"
             if isinstance(rating, (int, float))
@@ -733,11 +801,9 @@ def show_movies(movies, key_prefix):
             unsafe_allow_html=True
         )
 
-        button_key = f"{key_prefix}_{movie_id}_{index}"
-
         if st.button(
             "VIEW DETAILS",
-            key=button_key,
+            key=f"{key_prefix}_{movie_id}_{index}",
             use_container_width=True
         ):
 
@@ -752,7 +818,7 @@ def show_movies(movies, key_prefix):
             show_movie_details(movie_id)
 
 # =====================================================
-# CINEMATIC HEADER
+# HEADER
 # =====================================================
 
 st.html("""
@@ -774,7 +840,7 @@ st.html("""
 """)
 
 # =====================================================
-# LANGUAGE SELECTION
+# LANGUAGE SELECTOR
 # =====================================================
 
 language = st.radio(
@@ -790,16 +856,24 @@ if language != st.session_state.selected_language:
     st.session_state.selected_movie = None
     st.session_state.selected_hero = None
     st.session_state.selected_category = None
+    st.session_state.active_director = None
+    st.session_state.active_heroine = None
 
     st.rerun()
 
 # =====================================================
-# NAVIGATION
+# NAVIGATION - FIVE SECTIONS
 # =====================================================
 
 navigation = st.radio(
     "NAVIGATION",
-    ["🏠 HOME", "🎭 HEROES", "🎬 CATEGORIES"],
+    [
+        "🏠 HOME",
+        "🎭 HEROES",
+        "🎬 CATEGORIES",
+        "🎥 DIRECTORS",
+        "🌟 HEROINES"
+    ],
     horizontal=True,
     key="main_navigation"
 )
@@ -826,7 +900,11 @@ elif navigation == "🎭 HEROES":
         unsafe_allow_html=True
     )
 
-    heroes = TELUGU_HEROES if language == "Telugu" else HINDI_HEROES
+    heroes = (
+        TELUGU_HEROES
+        if language == "Telugu"
+        else HINDI_HEROES
+    )
 
     selected_hero = st.selectbox(
         "SELECT YOUR FAVOURITE HERO",
@@ -835,8 +913,10 @@ elif navigation == "🎭 HEROES":
     )
 
     if st.button("EXPLORE HERO MOVIES", use_container_width=True):
+
         st.session_state.selected_hero = selected_hero
         st.session_state.selected_movie = None
+
         st.rerun()
 
     if st.session_state.selected_hero:
@@ -871,8 +951,10 @@ elif navigation == "🎬 CATEGORIES":
     )
 
     if st.button("EXPLORE CATEGORY", use_container_width=True):
+
         st.session_state.selected_category = selected_category
         st.session_state.selected_movie = None
+
         st.rerun()
 
     if st.session_state.selected_category:
@@ -888,6 +970,160 @@ elif navigation == "🎬 CATEGORIES":
             movies = get_category_movies(category, language)
 
         show_movies(movies, f"category_{language}_{category}")
+
+# =====================================================
+# DIRECTORS
+# =====================================================
+
+elif navigation == "🎥 DIRECTORS":
+
+    st.markdown(
+        "<h2 class='section-title'>✦ EXPLORE DIRECTORS ✦</h2>",
+        unsafe_allow_html=True
+    )
+
+    director_name = st.text_input(
+        "SEARCH DIRECTOR NAME",
+        placeholder="Enter director name...",
+        key="director_search_input"
+    )
+
+    if st.button("SEARCH DIRECTOR", use_container_width=True):
+
+        st.session_state.selected_movie = None
+        st.session_state.active_director = None
+
+        results = search_people(director_name)
+
+        directors = [
+            person for person in results
+            if person.get("known_for_department") == "Directing"
+        ]
+
+        st.session_state.director_results = directors
+
+    directors = st.session_state.director_results
+
+    if directors:
+
+        selected_director = st.selectbox(
+            "SELECT DIRECTOR",
+            directors,
+            format_func=lambda x: x.get("name", "Unknown"),
+            key="director_person_select"
+        )
+
+        if st.button(
+            "EXPLORE DIRECTOR MOVIES",
+            use_container_width=True
+        ):
+
+            st.session_state.active_director = selected_director
+            st.session_state.selected_movie = None
+            st.rerun()
+
+    elif director_name and st.session_state.director_results == []:
+        st.caption("Search for a director to see matching results.")
+
+    if st.session_state.active_director:
+
+        director = st.session_state.active_director
+
+        st.markdown(
+            f"<h2 class='section-title'>"
+            f"{html.escape(director.get('name', '').upper())}</h2>",
+            unsafe_allow_html=True
+        )
+
+        with st.spinner("Finding director movies..."):
+
+            movies = get_person_movies(
+                director["id"],
+                language,
+                "Director"
+            )
+
+        show_movies(
+            movies,
+            f"director_{director['id']}_{language}"
+        )
+
+# =====================================================
+# HEROINES
+# =====================================================
+
+elif navigation == "🌟 HEROINES":
+
+    st.markdown(
+        "<h2 class='section-title'>✦ EXPLORE HEROINES ✦</h2>",
+        unsafe_allow_html=True
+    )
+
+    heroine_name = st.text_input(
+        "SEARCH HEROINE NAME",
+        placeholder="Enter heroine name...",
+        key="heroine_search_input"
+    )
+
+    if st.button("SEARCH HEROINE", use_container_width=True):
+
+        st.session_state.selected_movie = None
+        st.session_state.active_heroine = None
+
+        results = search_people(heroine_name)
+
+        heroines = [
+            person for person in results
+            if person.get("gender") == 1
+        ]
+
+        st.session_state.heroine_results = heroines
+
+    heroines = st.session_state.heroine_results
+
+    if heroines:
+
+        selected_heroine = st.selectbox(
+            "SELECT HEROINE",
+            heroines,
+            format_func=lambda x: x.get("name", "Unknown"),
+            key="heroine_person_select"
+        )
+
+        if st.button(
+            "EXPLORE HEROINE MOVIES",
+            use_container_width=True
+        ):
+
+            st.session_state.active_heroine = selected_heroine
+            st.session_state.selected_movie = None
+            st.rerun()
+
+    elif heroine_name and st.session_state.heroine_results == []:
+        st.caption("Search for a heroine to see matching results.")
+
+    if st.session_state.active_heroine:
+
+        heroine = st.session_state.active_heroine
+
+        st.markdown(
+            f"<h2 class='section-title'>"
+            f"{html.escape(heroine.get('name', '').upper())}</h2>",
+            unsafe_allow_html=True
+        )
+
+        with st.spinner("Finding heroine movies..."):
+
+            movies = get_person_movies(
+                heroine["id"],
+                language,
+                "Heroine"
+            )
+
+        show_movies(
+            movies,
+            f"heroine_{heroine['id']}_{language}"
+        )
 
 # =====================================================
 # FOOTER
