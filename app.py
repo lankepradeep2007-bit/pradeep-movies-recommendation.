@@ -243,7 +243,7 @@ def show_details(api_key, movie, hero):
 
 st.markdown("""
 <div class="nav-title">
-<h1>🎬 PRADEEP MOVIES WORLD</h1>
+<h1>🎬 LANKE PRADEEP MOVIES WORLD</h1>
 <p>Discover Your Favourite Heroes and Their Cinema 🍿</p>
 </div>
 """, unsafe_allow_html=True)
