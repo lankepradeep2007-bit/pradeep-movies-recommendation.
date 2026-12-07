@@ -8,7 +8,7 @@ st.set_page_config(
     layout="wide"
 )
 
-st.title("🎬 PRADEEP MOVIES RECOMMENDATION")
+st.title("🎬LANKE PRADEEP MOVIES RECOMMENDATION")
 st.subheader("Only Main Hero Movies")
 
 HEROES = {
@@ -227,5 +227,5 @@ if st.button("🎬 Recommend Movies", use_container_width=True):
 
 
 st.divider()
-st.caption("Created by Pradeep | AI & ML Project 🎬")
+st.caption("Created by LANKE PRADEEP | AI & ML Project 🎬")
 st.caption("Movie information provided by TMDB.")
