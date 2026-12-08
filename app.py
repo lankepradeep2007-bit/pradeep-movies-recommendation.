@@ -71,6 +71,7 @@ HERO_ALIASES = {
 }
 
 KNOWN_HERO_IDS = {
+    "Jr NTR": 148037,
     "Naga Chaitanya": 237052,
     "Nagarjuna": 149958,
     "Balakrishna": 150529,
@@ -82,69 +83,29 @@ KNOWN_HERO_IDS = {
 # =====================================================
 
 TELUGU_DIRECTORS = [
-    "S. S. Rajamouli",
-    "Trivikram Srinivas",
-    "Sukumar",
-    "Koratala Siva",
-    "Boyapati Srinu",
-    "Puri Jagannadh",
-    "Anil Ravipudi",
-    "V. V. Vinayak",
-    "Krish Jagarlamudi",
-    "Sekhar Kammula",
-    "Gautham Vasudev Menon",
-    "Harish Shankar",
-    "Srikanth Odela",
-    "Prashanth Neel",
-    "Nag Ashwin",
-    "Vamsi Paidipally",
-    "Sandeep Reddy Vanga",
-    "Maruthi",
-    "Chandoo Mondeti",
-    "Sailesh Kolanu",
-    "Deva Katta",
-    "Hanu Raghavapudi",
-    "Venky Atluri",
-    "Bobby Kolli",
-    "Meher Ramesh",
-    "Surender Reddy",
-    "K. S. Ravindra",
-    "Sujeeth",
-    "Tharun Bhascker",
-    "Vivek Athreya"
+    "S. S. Rajamouli", "Trivikram Srinivas", "Sukumar",
+    "Koratala Siva", "Boyapati Srinu", "Puri Jagannadh",
+    "Anil Ravipudi", "V. V. Vinayak", "Krish Jagarlamudi",
+    "Sekhar Kammula", "Gautham Vasudev Menon", "Harish Shankar",
+    "Srikanth Odela", "Prashanth Neel", "Nag Ashwin",
+    "Vamsi Paidipally", "Sandeep Reddy Vanga", "Maruthi",
+    "Chandoo Mondeti", "Sailesh Kolanu", "Deva Katta",
+    "Hanu Raghavapudi", "Venky Atluri", "Bobby Kolli",
+    "Meher Ramesh", "Surender Reddy", "K. S. Ravindra",
+    "Sujeeth", "Tharun Bhascker", "Vivek Athreya"
 ]
 
 HINDI_DIRECTORS = [
-    "Sanjay Leela Bhansali",
-    "Rajkumar Hirani",
-    "Rohit Shetty",
-    "Karan Johar",
-    "Aditya Chopra",
-    "Anurag Kashyap",
-    "Zoya Akhtar",
-    "Farah Khan",
-    "Kabir Khan",
-    "Siddharth Anand",
-    "Imtiaz Ali",
-    "Sooraj Barjatya",
-    "Ashutosh Gowariker",
-    "Vishal Bhardwaj",
-    "Madhur Bhandarkar",
-    "Ayan Mukerji",
-    "Shoojit Sircar",
-    "Sriram Raghavan",
-    "Luv Ranjan",
-    "Vikramaditya Motwane",
-    "Abhishek Pathak",
-    "Ali Abbas Zafar",
-    "Vikas Bahl",
-    "Raj Mehta",
-    "Ramesh Sippy",
-    "David Dhawan",
-    "Anand L. Rai",
-    "Nitesh Tiwari",
-    "Meghna Gulzar",
-    "Sandeep Reddy Vanga"
+    "Sanjay Leela Bhansali", "Rajkumar Hirani", "Rohit Shetty",
+    "Karan Johar", "Aditya Chopra", "Anurag Kashyap",
+    "Zoya Akhtar", "Farah Khan", "Kabir Khan",
+    "Siddharth Anand", "Imtiaz Ali", "Sooraj Barjatya",
+    "Ashutosh Gowariker", "Vishal Bhardwaj", "Madhur Bhandarkar",
+    "Ayan Mukerji", "Shoojit Sircar", "Sriram Raghavan",
+    "Luv Ranjan", "Vikramaditya Motwane", "Abhishek Pathak",
+    "Ali Abbas Zafar", "Vikas Bahl", "Raj Mehta",
+    "Ramesh Sippy", "David Dhawan", "Anand L. Rai",
+    "Nitesh Tiwari", "Meghna Gulzar", "Sandeep Reddy Vanga"
 ]
 
 DIRECTOR_ALIASES = {
@@ -165,71 +126,30 @@ DIRECTOR_ALIASES = {
 # =====================================================
 
 TELUGU_HEROINES = [
-    "Anushka Shetty",
-    "Samantha Ruth Prabhu",
-    "Rashmika Mandanna",
-    "Sai Pallavi",
-    "Pooja Hegde",
-    "Kajal Aggarwal",
-    "Tamannaah Bhatia",
-    "Shruti Haasan",
-    "Keerthy Suresh",
-    "Nivetha Thomas",
-    "Rakul Preet Singh",
-    "Ritu Varma",
-    "Krithi Shetty",
-    "Sreeleela",
-    "Mrunal Thakur",
-    "Raashi Khanna",
-    "Catherine Tresa",
-    "Mehreen Pirzada",
-    "Lavanya Tripathi",
-    "Regina Cassandra",
-    "Nabha Natesh",
-    "Anjali",
-    "Eesha Rebba",
-    "Faria Abdullah",
-    "Nidhhi Agerwal",
-    "Payal Rajput",
-    "Priya Bhavani Shankar",
-    "Aishwarya Rajesh",
-    "Amala Akkineni",
-    "Soundarya",
-    "Anupama Parameswaran",
-    "Bhagyashri Borse"
+    "Anushka Shetty", "Samantha Ruth Prabhu",
+    "Rashmika Mandanna", "Sai Pallavi", "Pooja Hegde",
+    "Kajal Aggarwal", "Tamannaah Bhatia", "Shruti Haasan",
+    "Keerthy Suresh", "Nivetha Thomas", "Rakul Preet Singh",
+    "Ritu Varma", "Krithi Shetty", "Sreeleela",
+    "Mrunal Thakur", "Raashi Khanna", "Catherine Tresa",
+    "Mehreen Pirzada", "Lavanya Tripathi", "Regina Cassandra",
+    "Nabha Natesh", "Anjali", "Eesha Rebba", "Faria Abdullah",
+    "Nidhhi Agerwal", "Payal Rajput", "Priya Bhavani Shankar",
+    "Aishwarya Rajesh", "Amala Akkineni", "Soundarya",
+    "Anupama Parameswaran", "Bhagyashri Borse"
 ]
 
 HINDI_HEROINES = [
-    "Deepika Padukone",
-    "Alia Bhatt",
-    "Katrina Kaif",
-    "Kareena Kapoor",
-    "Priyanka Chopra",
-    "Anushka Sharma",
-    "Shraddha Kapoor",
-    "Kiara Advani",
-    "Kriti Sanon",
-    "Kangana Ranaut",
-    "Vidya Balan",
-    "Taapsee Pannu",
-    "Janhvi Kapoor",
-    "Sara Ali Khan",
-    "Madhuri Dixit",
-    "Aishwarya Rai Bachchan",
-    "Rani Mukerji",
-    "Kajol",
-    "Disha Patani",
-    "Triptii Dimri",
-    "Yami Gautam",
-    "Bhumi Pednekar",
-    "Parineeti Chopra",
-    "Sonakshi Sinha",
-    "Rashmika Mandanna",
-    "Mrunal Thakur",
-    "Tamannaah Bhatia",
-    "Shilpa Shetty",
-    "Sridevi",
-    "Juhi Chawla"
+    "Deepika Padukone", "Alia Bhatt", "Katrina Kaif",
+    "Kareena Kapoor", "Priyanka Chopra", "Anushka Sharma",
+    "Shraddha Kapoor", "Kiara Advani", "Kriti Sanon",
+    "Kangana Ranaut", "Vidya Balan", "Taapsee Pannu",
+    "Janhvi Kapoor", "Sara Ali Khan", "Madhuri Dixit",
+    "Aishwarya Rai Bachchan", "Rani Mukerji", "Kajol",
+    "Disha Patani", "Triptii Dimri", "Yami Gautam",
+    "Bhumi Pednekar", "Parineeti Chopra", "Sonakshi Sinha",
+    "Rashmika Mandanna", "Mrunal Thakur", "Tamannaah Bhatia",
+    "Shilpa Shetty", "Sridevi", "Juhi Chawla"
 ]
 
 HEROINE_ALIASES = {
@@ -547,25 +467,18 @@ def search_person_id(person_name, aliases_tuple=()):
 
     for search_name in names_to_search:
 
-        for page in [1, 2]:
+        data = tmdb_get(
+            "/search/person",
+            {
+                "query": search_name,
+                "include_adult": False,
+                "page": 1
+            }
+        )
 
-            data = tmdb_get(
-                "/search/person",
-                {
-                    "query": search_name,
-                    "include_adult": False,
-                    "page": page
-                }
-            )
-
-            results = data.get("results", [])
-
-            for person in results:
-                if person.get("id"):
-                    all_results.append(person)
-
-            if page == 1 and results:
-                break
+        for person in data.get("results", []):
+            if person.get("id"):
+                all_results.append(person)
 
     if not all_results:
         return None
@@ -574,8 +487,6 @@ def search_person_id(person_name, aliases_tuple=()):
         person["id"]: person
         for person in all_results
     }
-
-    all_results = list(unique.values())
 
     target_names = {
         normalize_name(person_name)
@@ -586,17 +497,20 @@ def search_person_id(person_name, aliases_tuple=()):
         for alias in aliases_tuple
     )
 
-    for person in all_results:
+    exact_matches = [
+        person for person in unique.values()
+        if normalize_name(person.get("name", "")) in target_names
+    ]
 
-        if normalize_name(person.get("name", "")) in target_names:
-            return person.get("id")
+    if not exact_matches:
+        return None
 
-    all_results.sort(
+    exact_matches.sort(
         key=lambda person: person.get("popularity", 0),
         reverse=True
     )
 
-    return all_results[0].get("id")
+    return exact_matches[0].get("id")
 
 # =====================================================
 # FIND HERO
@@ -613,115 +527,55 @@ def find_hero(hero_name):
     return search_person_id(hero_name, aliases)
 
 # =====================================================
-# HERO MOVIES - KALYAN RAM FIX
+# MAIN HERO CREDIT FILTER
+# =====================================================
+
+EXCLUDED_ROLE_WORDS = [
+    "cameo",
+    "guest",
+    "special appearance",
+    "special cameo",
+    "narrator",
+    "voice",
+    "himself",
+    "herself",
+    "self",
+    "uncredited",
+    "archive footage",
+    "presenter",
+    "host"
+]
+
+def is_excluded_hero_role(movie):
+
+    character = (movie.get("character") or "").lower()
+
+    return any(
+        word in character
+        for word in EXCLUDED_ROLE_WORDS
+    )
+
+
+def is_main_hero_credit(movie, max_order=3):
+
+    if is_excluded_hero_role(movie):
+        return False
+
+    try:
+        cast_order = int(movie.get("order", 999))
+    except (ValueError, TypeError):
+        return False
+
+    return cast_order <= max_order
+
+# =====================================================
+# HERO MOVIES - MAIN HERO FILTER
 # =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def get_hero_movies(hero_name, language):
 
     language_code = "te" if language == "Telugu" else "hi"
-
-    # =================================================
-    # SPECIAL KALYAN RAM FILMOGRAPHY
-    # =================================================
-
-    if hero_name == "Kalyan Ram" and language == "Telugu":
-
-        filtered = []
-        seen = set()
-
-        for film_title, film_year, aliases in KALYAN_RAM_FILMS:
-
-            search_names = [film_title] + aliases
-            matched_movie = None
-
-            for search_name in search_names:
-
-                search_data = tmdb_get(
-                    "/search/movie",
-                    {
-                        "query": search_name,
-                        "include_adult": False,
-                        "page": 1
-                    }
-                )
-
-                for movie in search_data.get("results", []):
-
-                    movie_id = movie.get("id")
-
-                    if not movie_id or movie_id in seen:
-                        continue
-
-                    if movie.get("original_language") != "te":
-                        continue
-
-                    result_titles = [
-                        normalize_name(movie.get("title", "")),
-                        normalize_name(movie.get("original_title", ""))
-                    ]
-
-                    accepted_titles = [
-                        normalize_name(film_title)
-                    ] + [
-                        normalize_name(alias)
-                        for alias in aliases
-                    ]
-
-                    title_matches = any(
-                        result_title == accepted_title
-                        for result_title in result_titles
-                        for accepted_title in accepted_titles
-                        if result_title and accepted_title
-                    )
-
-                    if not title_matches:
-                        continue
-
-                    release_date = movie.get("release_date", "")
-
-                    if release_date:
-
-                        try:
-                            result_year = int(release_date[:4])
-                        except (ValueError, TypeError):
-                            continue
-
-                        if abs(result_year - film_year) > 1:
-                            continue
-
-                    matched_movie = movie
-                    break
-
-                if matched_movie:
-                    break
-
-            if matched_movie:
-
-                movie_id = matched_movie["id"]
-                seen.add(movie_id)
-
-                english_title = get_english_title(movie_id)
-
-                if english_title == "English title unavailable":
-                    matched_movie["display_title"] = (
-                        matched_movie.get("title") or film_title
-                    )
-                else:
-                    matched_movie["display_title"] = english_title
-
-                filtered.append(matched_movie)
-
-        filtered.sort(
-            key=lambda movie: movie.get("release_date") or "",
-            reverse=True
-        )
-
-        return filtered
-
-    # =================================================
-    # NORMAL TMDB ACTOR CREDITS FOR OTHER HEROES
-    # =================================================
 
     person_id = find_hero(hero_name)
 
@@ -735,21 +589,18 @@ def get_hero_movies(hero_name, language):
     filtered = []
     seen = set()
 
-    excluded_role_words = [
-        "cameo",
-        "guest appearance",
-        "guest role",
-        "special appearance",
-        "special cameo",
-        "as himself",
-        "as herself",
-        "himself",
-        "herself",
-        "uncredited",
-        "archive footage"
-    ]
+    for movie in credits.get("cast", []):
 
-    def is_excluded(movie):
+        movie_id = movie.get("id")
+
+        if not movie_id or movie_id in seen:
+            continue
+
+        if movie.get("original_language") != language_code:
+            continue
+
+        if not is_main_hero_credit(movie, max_order=3):
+            continue
 
         title = (
             movie.get("title")
@@ -759,44 +610,68 @@ def get_hero_movies(hero_name, language):
 
         normalized_title = normalize_name(title)
 
-        # Remove Kannappa from Prabhas movies.
+        # Remove Kannappa from Prabhas filmography.
         if hero_name == "Prabhas" and normalized_title == "kannappa":
-            return True
-
-        character = (
-            movie.get("character") or ""
-        ).lower()
-
-        if any(word in character for word in excluded_role_words):
-            return True
-
-        return False
-
-    for movie in credits.get("cast", []):
-
-        movie_id = movie.get("id")
-
-        if not movie_id or movie_id in seen:
-            continue
-
-        if is_excluded(movie):
-            continue
-
-        if movie.get("original_language") != language_code:
-            continue
-
-        try:
-            cast_order = int(movie.get("order", 999))
-        except (ValueError, TypeError):
-            cast_order = 999
-
-        if cast_order > 8:
             continue
 
         seen.add(movie_id)
 
         movie["display_title"] = get_english_title(movie_id)
+
         filtered.append(movie)
+
+    # Kalyan Ram: verify manually listed films against TMDB credits.
+    if hero_name == "Kalyan Ram" and language == "Telugu":
+
+        known_titles = {
+            normalize_name(title): (title, year, aliases)
+            for title, year, aliases in KALYAN_RAM_FILMS
+        }
+
+        verified_movies = []
+
+        for movie in filtered:
+
+            title_options = [
+                normalize_name(movie.get("title", "")),
+                normalize_name(movie.get("original_title", ""))
+            ]
+
+            matched = False
+
+            for film_title, film_year, aliases in KALYAN_RAM_FILMS:
+
+                accepted = [
+                    normalize_name(film_title)
+                ] + [
+                    normalize_name(alias)
+                    for alias in aliases
+                ]
+
+                if any(
+                    option == accepted_title
+                    for option in title_options
+                    for accepted_title in accepted
+                    if option
+                ):
+                    release_date = movie.get("release_date", "")
+
+                    if release_date:
+                        try:
+                            movie_year = int(release_date[:4])
+                        except (ValueError, TypeError):
+                            continue
+
+                        if abs(movie_year - film_year) > 1:
+                            continue
+
+                    matched = True
+                    break
+
+            if matched:
+                verified_movies.append(movie)
+
+        filtered = verified_movies
 
     filtered.sort(
         key=lambda movie: movie.get("release_date") or "",
@@ -1007,8 +882,6 @@ def show_movie_details(movie_id):
 
     crew = credits.get("crew", [])
 
-    # DIRECTOR
-
     directors = [
         p.get("name")
         for p in crew
@@ -1022,9 +895,7 @@ def show_movie_details(movie_id):
 
     st.write(", ".join(directors) if directors else "Not available")
 
-    # =================================================
     # HEROINE PHOTOS
-    # =================================================
 
     heroines = [
         p for p in cast
