@@ -4,6 +4,10 @@ import requests
 import os
 import html
 import re
+import json
+import uuid
+import hmac
+from supabase import create_client
 
 # =====================================================
 # PAGE CONFIGURATION
@@ -30,6 +34,27 @@ IMAGE_URL = "https://image.tmdb.org/t/p/"
 if not API_KEY:
     st.error("TMDB API key is missing. Add TMDB_API_KEY in Streamlit Secrets.")
     st.stop()
+
+# =====================================================
+# SUPABASE CONNECTION
+# =====================================================
+
+try:
+    SUPABASE_URL = st.secrets["SUPABASE_URL"]
+    SUPABASE_SECRET_KEY = st.secrets["SUPABASE_SECRET_KEY"]
+    ADMIN_PASSWORD = st.secrets["ADMIN_PASSWORD"]
+
+    supabase = create_client(
+        SUPABASE_URL,
+        SUPABASE_SECRET_KEY
+    )
+
+except Exception:
+    st.error("Supabase settings are missing or incorrect. Check Streamlit Secrets.")
+    st.stop()
+
+SONGS_BUCKET = "movie-songs"
+SONGS_MANIFEST = "songs-library.json"
 
 # =====================================================
 # HERO LISTS
@@ -61,10 +86,7 @@ HERO_ALIASES = {
     "Nagarjuna": ["Akkineni Nagarjuna", "Nagarjuna Akkineni"],
     "Balakrishna": ["Nandamuri Balakrishna", "NBK"],
     "Venkatesh": ["Venkatesh Daggubati"],
-    "Kalyan Ram": [
-        "Nandamuri Kalyan Ram",
-        "Nandamuri Kalyanram"
-    ],
+    "Kalyan Ram": ["Nandamuri Kalyan Ram", "Nandamuri Kalyanram"],
     "Sai Dharam Tej": ["Sai Durgha Tej"],
     "Vaisshnav Tej": ["Panja Vaisshnav Tej"],
     "Bellamkonda Sreenivas": ["Bellamkonda Sai Sreenivas"]
@@ -212,7 +234,8 @@ defaults = {
     "selected_hero": None,
     "selected_category": None,
     "active_director": None,
-    "active_heroine": None
+    "active_heroine": None,
+    "songs_admin": False
 }
 
 for key, value in defaults.items():
@@ -531,19 +554,10 @@ def find_hero(hero_name):
 # =====================================================
 
 EXCLUDED_ROLE_WORDS = [
-    "cameo",
-    "guest",
-    "special appearance",
-    "special cameo",
-    "narrator",
-    "voice",
-    "himself",
-    "herself",
-    "self",
-    "uncredited",
-    "archive footage",
-    "presenter",
-    "host"
+    "cameo", "guest", "special appearance",
+    "special cameo", "narrator", "voice",
+    "himself", "herself", "self", "uncredited",
+    "archive footage", "presenter", "host"
 ]
 
 def is_excluded_hero_role(movie):
@@ -569,7 +583,7 @@ def is_main_hero_credit(movie, max_order=3):
     return cast_order <= max_order
 
 # =====================================================
-# HERO MOVIES - MAIN HERO FILTER
+# HERO MOVIES
 # =====================================================
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -610,23 +624,14 @@ def get_hero_movies(hero_name, language):
 
         normalized_title = normalize_name(title)
 
-        # Remove Kannappa from Prabhas filmography.
         if hero_name == "Prabhas" and normalized_title == "kannappa":
             continue
 
         seen.add(movie_id)
-
         movie["display_title"] = get_english_title(movie_id)
-
         filtered.append(movie)
 
-    # Kalyan Ram: verify manually listed films against TMDB credits.
     if hero_name == "Kalyan Ram" and language == "Telugu":
-
-        known_titles = {
-            normalize_name(title): (title, year, aliases)
-            for title, year, aliases in KALYAN_RAM_FILMS
-        }
 
         verified_movies = []
 
@@ -732,7 +737,6 @@ def get_person_movies(person_id, language, person_type):
     )
 
     language_code = "te" if language == "Telugu" else "hi"
-
     movies = []
 
     if person_type == "Director":
@@ -783,7 +787,7 @@ def get_person_movies(person_id, language, person_type):
     return result
 
 # =====================================================
-# MOVIE DETAILS WITH HEROINE PHOTOS
+# MOVIE DETAILS
 # =====================================================
 
 def show_movie_details(movie_id):
@@ -803,7 +807,6 @@ def show_movie_details(movie_id):
         title = details.get("title") or "Title unavailable"
 
     overview = details.get("overview") or "Story information unavailable."
-
     poster = details.get("poster_path")
     backdrop = details.get("backdrop_path")
 
@@ -895,8 +898,6 @@ def show_movie_details(movie_id):
 
     st.write(", ".join(directors) if directors else "Not available")
 
-    # HEROINE PHOTOS
-
     heroines = [
         p for p in cast
         if p.get("gender") == 1
@@ -937,8 +938,6 @@ def show_movie_details(movie_id):
     else:
         st.write("Heroine information not available.")
 
-    # MAIN CAST
-
     st.markdown(
         "<h3 class='detail-heading'>MAIN CAST & CHARACTERS</h3>",
         unsafe_allow_html=True
@@ -956,8 +955,6 @@ def show_movie_details(movie_id):
     else:
         st.write("Cast information not available.")
 
-    # VILLAIN
-
     st.markdown(
         "<h3 class='detail-heading'>VILLAIN / ANTAGONIST</h3>",
         unsafe_allow_html=True
@@ -972,8 +969,6 @@ def show_movie_details(movie_id):
             "TMDB does not reliably identify the villain. "
             "Check the supporting cast and character names above."
         )
-
-    # OTHER CREW
 
     crew_jobs = [
         ("Music Director", ["Original Music Composer", "Music"]),
@@ -1078,6 +1073,295 @@ def show_movies(movies, key_prefix):
             show_movie_details(movie_id)
 
 # =====================================================
+# SUPABASE SONG LIBRARY
+# =====================================================
+
+def load_songs():
+
+    try:
+        result = supabase.storage.from_(SONGS_BUCKET).download(
+            SONGS_MANIFEST
+        )
+
+        songs = json.loads(result.decode("utf-8"))
+
+        return songs if isinstance(songs, list) else []
+
+    except Exception:
+        return []
+
+
+def save_songs(songs):
+
+    supabase.storage.from_(SONGS_BUCKET).upload(
+        SONGS_MANIFEST,
+        json.dumps(songs, ensure_ascii=False).encode("utf-8"),
+        file_options={
+            "content-type": "application/json",
+            "upsert": "true"
+        }
+    )
+
+
+def safe_filename(name):
+
+    name = re.sub(r"[^a-zA-Z0-9._-]", "_", name)
+
+    return name[:100] or "song.mp3"
+
+
+# =====================================================
+# MOVIE SONGS PAGE
+# =====================================================
+
+def show_movie_songs(language):
+
+    st.markdown(
+        "<h2 class='section-title'>✦ MOVIE SONGS ✦</h2>",
+        unsafe_allow_html=True
+    )
+
+    st.write(
+        "Listen to movie songs from Telugu and Hindi cinema."
+    )
+
+    songs = load_songs()
+
+    language_songs = [
+        song for song in songs
+        if song.get("language") == language
+    ]
+
+    # ADMIN AREA
+
+    with st.expander("🔐 ADMIN UPLOAD / DELETE"):
+
+        if not st.session_state.get("songs_admin", False):
+
+            password = st.text_input(
+                "Enter admin password",
+                type="password",
+                key="songs_admin_password"
+            )
+
+            if st.button(
+                "ADMIN LOGIN",
+                key="songs_admin_login"
+            ):
+
+                if hmac.compare_digest(
+                    password,
+                    ADMIN_PASSWORD
+                ):
+                    st.session_state.songs_admin = True
+                    st.success("Admin login successful!")
+                    st.rerun()
+                else:
+                    st.error("Incorrect admin password.")
+
+        else:
+
+            st.success("Admin access enabled.")
+
+            if st.button(
+                "ADMIN LOGOUT",
+                key="songs_admin_logout"
+            ):
+                st.session_state.songs_admin = False
+                st.rerun()
+
+            st.markdown("### Upload Movie Songs")
+
+            movie_name = st.text_input(
+                "Movie name",
+                key="song_movie_name"
+            )
+
+            song_name = st.text_input(
+                "Song name",
+                key="song_song_name"
+            )
+
+            uploaded_file = st.file_uploader(
+                "Choose MP3 file",
+                type=["mp3"],
+                key="movie_song_upload"
+            )
+
+            if st.button(
+                "UPLOAD SONG",
+                use_container_width=True,
+                key="upload_movie_song"
+            ):
+
+                if not movie_name.strip() or not song_name.strip():
+                    st.warning("Enter both movie name and song name.")
+
+                elif uploaded_file is None:
+                    st.warning("Choose an MP3 file.")
+
+                elif uploaded_file.size > 50 * 1024 * 1024:
+                    st.error("File must be 50 MB or smaller.")
+
+                else:
+
+                    storage_path = None
+
+                    try:
+                        unique_name = (
+                            str(uuid.uuid4()) + "_" +
+                            safe_filename(uploaded_file.name)
+                        )
+
+                        movie_folder = safe_filename(
+                            movie_name.strip()
+                        )
+
+                        storage_path = (
+                            f"{language}/{movie_folder}/{unique_name}"
+                        )
+
+                        supabase.storage.from_(SONGS_BUCKET).upload(
+                            storage_path,
+                            uploaded_file.getvalue(),
+                            file_options={
+                                "content-type": "audio/mpeg",
+                                "upsert": "false"
+                            }
+                        )
+
+                        public_url = (
+                            supabase.storage
+                            .from_(SONGS_BUCKET)
+                            .get_public_url(storage_path)
+                        )
+
+                        songs.append({
+                            "id": str(uuid.uuid4()),
+                            "language": language,
+                            "movie": movie_name.strip(),
+                            "song": song_name.strip(),
+                            "path": storage_path,
+                            "url": public_url
+                        })
+
+                        save_songs(songs)
+
+                        st.success(
+                            "Song uploaded and saved permanently!"
+                        )
+
+                        st.rerun()
+
+                    except Exception as e:
+
+                        st.error(
+                            f"Upload failed: {e}"
+                        )
+
+    # REFRESH SONG LIST AFTER ADMIN ACTIONS
+
+    songs = load_songs()
+
+    language_songs = [
+        song for song in songs
+        if song.get("language") == language
+    ]
+
+    # ADMIN DELETE AREA
+
+    if st.session_state.get("songs_admin", False):
+
+        st.markdown(
+            "<h3 class='detail-heading'>DELETE SONGS</h3>",
+            unsafe_allow_html=True
+        )
+
+        if language_songs:
+
+            delete_options = {
+                f"{song.get('movie', 'Movie')} — {song.get('song', 'Song')}": song.get("id")
+                for song in language_songs
+            }
+
+            selected_delete = st.selectbox(
+                "Select song to delete",
+                list(delete_options.keys()),
+                key=f"delete_song_select_{language}"
+            )
+
+            if st.button(
+                "DELETE SELECTED SONG",
+                use_container_width=True,
+                key=f"delete_movie_song_{language}"
+            ):
+
+                try:
+                    song_id = delete_options[selected_delete]
+
+                    song_to_delete = next(
+                        song for song in songs
+                        if song.get("id") == song_id
+                    )
+
+                    supabase.storage.from_(SONGS_BUCKET).remove([
+                        song_to_delete["path"]
+                    ])
+
+                    songs = [
+                        song for song in songs
+                        if song.get("id") != song_id
+                    ]
+
+                    save_songs(songs)
+
+                    st.success("Song deleted successfully.")
+                    st.rerun()
+
+                except Exception as e:
+                    st.error(f"Delete failed: {e}")
+
+        else:
+            st.info("No songs available to delete.")
+
+    # EVERYONE CAN LISTEN
+
+    st.markdown(
+        "<h3 class='detail-heading'>AVAILABLE MOVIE SONGS</h3>",
+        unsafe_allow_html=True
+    )
+
+    if not language_songs:
+
+        st.info(
+            f"No {language} songs uploaded yet. "
+            "Please check again later."
+        )
+
+        return
+
+    for song in language_songs:
+
+        st.markdown(
+            f"""
+            <div class="movie-card">
+                <div class="movie-title">
+                    {html.escape(song.get('song', 'Song'))}
+                </div>
+                <div class="movie-info">
+                    MOVIE: {html.escape(song.get('movie', 'Unknown'))}
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+        st.audio(
+            song["url"],
+            format="audio/mp3"
+        )
+
+# =====================================================
 # HEADER
 # =====================================================
 
@@ -1132,7 +1416,8 @@ navigation = st.radio(
         "🎭 HEROES",
         "🎬 CATEGORIES",
         "🎥 DIRECTORS",
-        "🌟 HEROINES"
+        "🌟 HEROINES",
+        "🎵 MOVIE SONGS"
     ],
     horizontal=True,
     key="main_navigation"
@@ -1172,7 +1457,10 @@ elif navigation == "🎭 HEROES":
         key=f"hero_select_{language}"
     )
 
-    if st.button("EXPLORE HERO MOVIES", use_container_width=True):
+    if st.button(
+        "EXPLORE HERO MOVIES",
+        use_container_width=True
+    ):
 
         st.session_state.selected_hero = selected_hero
         st.session_state.selected_movie = None
@@ -1210,7 +1498,10 @@ elif navigation == "🎬 CATEGORIES":
         key=f"category_select_{language}"
     )
 
-    if st.button("EXPLORE CATEGORY", use_container_width=True):
+    if st.button(
+        "EXPLORE CATEGORY",
+        use_container_width=True
+    ):
 
         st.session_state.selected_category = selected_category
         st.session_state.selected_movie = None
@@ -1254,7 +1545,10 @@ elif navigation == "🎥 DIRECTORS":
         key=f"director_select_{language}"
     )
 
-    if st.button("EXPLORE DIRECTOR MOVIES", use_container_width=True):
+    if st.button(
+        "EXPLORE DIRECTOR MOVIES",
+        use_container_width=True
+    ):
 
         st.session_state.active_director = selected_director_name
         st.session_state.selected_movie = None
@@ -1270,7 +1564,9 @@ elif navigation == "🎥 DIRECTORS":
             unsafe_allow_html=True
         )
 
-        aliases = tuple(DIRECTOR_ALIASES.get(director_name, []))
+        aliases = tuple(
+            DIRECTOR_ALIASES.get(director_name, [])
+        )
 
         with st.spinner("Finding director movies..."):
 
@@ -1316,7 +1612,10 @@ elif navigation == "🌟 HEROINES":
         key=f"heroine_select_{language}"
     )
 
-    if st.button("EXPLORE HEROINE MOVIES", use_container_width=True):
+    if st.button(
+        "EXPLORE HEROINE MOVIES",
+        use_container_width=True
+    ):
 
         st.session_state.active_heroine = selected_heroine_name
         st.session_state.selected_movie = None
@@ -1332,7 +1631,9 @@ elif navigation == "🌟 HEROINES":
             unsafe_allow_html=True
         )
 
-        aliases = tuple(HEROINE_ALIASES.get(heroine_name, []))
+        aliases = tuple(
+            HEROINE_ALIASES.get(heroine_name, [])
+        )
 
         with st.spinner("Finding heroine movies..."):
 
@@ -1354,6 +1655,14 @@ elif navigation == "🌟 HEROINES":
             movies,
             f"heroine_{normalize_name(heroine_name)}_{language}"
         )
+
+# =====================================================
+# MOVIE SONGS
+# =====================================================
+
+elif navigation == "🎵 MOVIE SONGS":
+
+    show_movie_songs(language)
 
 # =====================================================
 # FOOTER
