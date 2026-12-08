@@ -44,10 +44,7 @@ try:
     SUPABASE_SECRET_KEY = st.secrets["SUPABASE_SECRET_KEY"]
     ADMIN_PASSWORD = st.secrets["ADMIN_PASSWORD"]
 
-    supabase = create_client(
-        SUPABASE_URL,
-        SUPABASE_SECRET_KEY
-    )
+    supabase = create_client(SUPABASE_URL, SUPABASE_SECRET_KEY)
 
 except Exception:
     st.error("Supabase settings are missing or incorrect. Check Streamlit Secrets.")
@@ -235,7 +232,9 @@ defaults = {
     "selected_category": None,
     "active_director": None,
     "active_heroine": None,
-    "songs_admin": False
+    "songs_admin": False,
+    "selected_song_movie": None,
+    "selected_song_id": None
 }
 
 for key, value in defaults.items():
@@ -1122,9 +1121,10 @@ def show_movie_songs(language):
     )
 
     st.write(
-        "Listen to movie songs from Telugu and Hindi cinema."
+        "Select a movie to explore its songs. Tap a song to play."
     )
 
+    # Load all saved songs
     songs = load_songs()
 
     language_songs = [
@@ -1132,7 +1132,9 @@ def show_movie_songs(language):
         if song.get("language") == language
     ]
 
-    # ADMIN AREA
+    # -------------------------------------------------
+    # ADMIN UPLOAD / DELETE - SEPARATE AREA
+    # -------------------------------------------------
 
     with st.expander("🔐 ADMIN UPLOAD / DELETE"):
 
@@ -1149,10 +1151,7 @@ def show_movie_songs(language):
                 key="songs_admin_login"
             ):
 
-                if hmac.compare_digest(
-                    password,
-                    ADMIN_PASSWORD
-                ):
+                if hmac.compare_digest(password, ADMIN_PASSWORD):
                     st.session_state.songs_admin = True
                     st.success("Admin login successful!")
                     st.rerun()
@@ -1170,7 +1169,7 @@ def show_movie_songs(language):
                 st.session_state.songs_admin = False
                 st.rerun()
 
-            st.markdown("### Upload Movie Songs")
+            st.markdown("### UPLOAD MOVIE SONGS")
 
             movie_name = st.text_input(
                 "Movie name",
@@ -1213,9 +1212,7 @@ def show_movie_songs(language):
                             safe_filename(uploaded_file.name)
                         )
 
-                        movie_folder = safe_filename(
-                            movie_name.strip()
-                        )
+                        movie_folder = safe_filename(movie_name.strip())
 
                         storage_path = (
                             f"{language}/{movie_folder}/{unique_name}"
@@ -1247,20 +1244,77 @@ def show_movie_songs(language):
 
                         save_songs(songs)
 
-                        st.success(
-                            "Song uploaded and saved permanently!"
-                        )
-
+                        st.success("Song uploaded successfully!")
                         st.rerun()
 
                     except Exception as e:
+                        st.error(f"Upload failed: {e}")
 
-                        st.error(
-                            f"Upload failed: {e}"
+            # Delete songs from the current language
+            st.markdown(
+                "<h3 class='detail-heading'>DELETE SONGS</h3>",
+                unsafe_allow_html=True
+            )
+
+            songs = load_songs()
+
+            language_songs = [
+                song for song in songs
+                if song.get("language") == language
+            ]
+
+            if language_songs:
+
+                delete_options = {
+                    f"{song.get('movie', 'Movie')} — {song.get('song', 'Song')}": song.get("id")
+                    for song in language_songs
+                }
+
+                selected_delete = st.selectbox(
+                    "Select song to delete",
+                    list(delete_options.keys()),
+                    key=f"delete_song_select_{language}"
+                )
+
+                if st.button(
+                    "DELETE SELECTED SONG",
+                    use_container_width=True,
+                    key=f"delete_movie_song_{language}"
+                ):
+
+                    try:
+                        song_id = delete_options[selected_delete]
+
+                        song_to_delete = next(
+                            song for song in songs
+                            if song.get("id") == song_id
                         )
 
-    # REFRESH SONG LIST AFTER ADMIN ACTIONS
+                        supabase.storage.from_(SONGS_BUCKET).remove([
+                            song_to_delete["path"]
+                        ])
 
+                        songs = [
+                            song for song in songs
+                            if song.get("id") != song_id
+                        ]
+
+                        save_songs(songs)
+
+                        st.success("Song deleted successfully.")
+                        st.rerun()
+
+                    except Exception as e:
+                        st.error(f"Delete failed: {e}")
+
+            else:
+                st.info("No songs available to delete.")
+
+    # -------------------------------------------------
+    # NORMAL LISTENING AREA
+    # -------------------------------------------------
+
+    # Reload songs after any admin action
     songs = load_songs()
 
     language_songs = [
@@ -1268,98 +1322,129 @@ def show_movie_songs(language):
         if song.get("language") == language
     ]
 
-    # ADMIN DELETE AREA
-
-    if st.session_state.get("songs_admin", False):
-
-        st.markdown(
-            "<h3 class='detail-heading'>DELETE SONGS</h3>",
-            unsafe_allow_html=True
-        )
-
-        if language_songs:
-
-            delete_options = {
-                f"{song.get('movie', 'Movie')} — {song.get('song', 'Song')}": song.get("id")
-                for song in language_songs
-            }
-
-            selected_delete = st.selectbox(
-                "Select song to delete",
-                list(delete_options.keys()),
-                key=f"delete_song_select_{language}"
-            )
-
-            if st.button(
-                "DELETE SELECTED SONG",
-                use_container_width=True,
-                key=f"delete_movie_song_{language}"
-            ):
-
-                try:
-                    song_id = delete_options[selected_delete]
-
-                    song_to_delete = next(
-                        song for song in songs
-                        if song.get("id") == song_id
-                    )
-
-                    supabase.storage.from_(SONGS_BUCKET).remove([
-                        song_to_delete["path"]
-                    ])
-
-                    songs = [
-                        song for song in songs
-                        if song.get("id") != song_id
-                    ]
-
-                    save_songs(songs)
-
-                    st.success("Song deleted successfully.")
-                    st.rerun()
-
-                except Exception as e:
-                    st.error(f"Delete failed: {e}")
-
-        else:
-            st.info("No songs available to delete.")
-
-    # EVERYONE CAN LISTEN
-
     st.markdown(
-        "<h3 class='detail-heading'>AVAILABLE MOVIE SONGS</h3>",
+        "<h3 class='detail-heading'>SELECT A MOVIE</h3>",
         unsafe_allow_html=True
     )
 
     if not language_songs:
-
         st.info(
-            f"No {language} songs uploaded yet. "
-            "Please check again later."
+            f"No {language} movie songs uploaded yet."
         )
-
         return
 
-    for song in language_songs:
+    # Create a unique movie list
+    movie_names = sorted(
+        {
+            song.get("movie", "").strip()
+            for song in language_songs
+            if song.get("movie", "").strip()
+        },
+        key=str.casefold
+    )
+
+    if not movie_names:
+        st.info("No movies are available yet.")
+        return
+
+    # Movie selection
+    selected_movie_name = st.selectbox(
+        "CHOOSE MOVIE",
+        movie_names,
+        key=f"song_movie_selector_{language}"
+    )
+
+    # Reset selected song if movie changes
+    if st.session_state.selected_song_movie != selected_movie_name:
+        st.session_state.selected_song_movie = selected_movie_name
+        st.session_state.selected_song_id = None
+
+    st.markdown(
+        f"<h3 class='section-title'>{html.escape(selected_movie_name.upper())}</h3>",
+        unsafe_allow_html=True
+    )
+
+    # Get songs for selected movie only
+    movie_songs = [
+        song for song in language_songs
+        if song.get("movie", "").strip().casefold()
+        == selected_movie_name.casefold()
+    ]
+
+    if not movie_songs:
+        st.info("No songs found for this movie.")
+        return
+
+    st.write(f"🎵 {len(movie_songs)} songs available")
+
+    # Show song buttons
+    for index, song in enumerate(movie_songs):
+
+        song_id = song.get("id")
+
+        song_title = song.get("song", "Untitled Song")
 
         st.markdown(
             f"""
             <div class="movie-card">
                 <div class="movie-title">
-                    {html.escape(song.get('song', 'Song'))}
+                    🎵 {html.escape(song_title)}
                 </div>
                 <div class="movie-info">
-                    MOVIE: {html.escape(song.get('movie', 'Unknown'))}
+                    MOVIE: {html.escape(selected_movie_name)}
                 </div>
             </div>
             """,
             unsafe_allow_html=True
         )
 
-        st.audio(
-            song["url"],
-            format="audio/mp3"
+        if st.button(
+            f"▶ PLAY SONG: {song_title}",
+            key=f"play_song_{language}_{song_id}_{index}",
+            use_container_width=True
+        ):
+            st.session_state.selected_song_id = song_id
+            st.rerun()
+
+    # Play only the selected song
+    selected_song = next(
+        (
+            song for song in movie_songs
+            if song.get("id") == st.session_state.selected_song_id
+        ),
+        None
+    )
+
+    if selected_song:
+
+        st.markdown(
+            "<h3 class='detail-heading'>NOW PLAYING</h3>",
+            unsafe_allow_html=True
         )
+
+        st.markdown(
+            f"""
+            <div class="movie-card">
+                <div class="movie-title">
+                    🎶 {html.escape(selected_song.get('song', 'Song'))}
+                </div>
+                <div class="movie-info">
+                    {html.escape(selected_movie_name)}
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+        song_url = selected_song.get("url")
+
+        if song_url:
+            st.audio(
+                song_url,
+                format="audio/mp3"
+            )
+        else:
+            st.error("Song audio URL is not available.")
 
 # =====================================================
 # HEADER
@@ -1402,6 +1487,8 @@ if language != st.session_state.selected_language:
     st.session_state.selected_category = None
     st.session_state.active_director = None
     st.session_state.active_heroine = None
+    st.session_state.selected_song_movie = None
+    st.session_state.selected_song_id = None
 
     st.rerun()
 
