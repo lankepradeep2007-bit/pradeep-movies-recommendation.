@@ -18,7 +18,7 @@ from supabase import create_client
 # =====================================================
 
 st.set_page_config(
-    page_title="LANKE PRADEEP MOVIES",
+    page_title="LANKE PRADEEP MOVIES | Telugu & Hindi Movie Recommendations",
     page_icon="🎬",
     layout="wide"
 )
