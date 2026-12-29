@@ -1762,6 +1762,7 @@ navigation = st.radio(
 )
 
 
+
 # =====================================================
 # HOME
 # =====================================================
@@ -1769,9 +1770,47 @@ navigation = st.radio(
 if navigation == "🏠 HOME":
 
     st.markdown(
-        "<h2 class='welcome-title'>✦ WELCOME TO YOUR CINEMA ✦</h2>",
+        "<h2 class='welcome-title'>✦ WELCOME TO LANKE PRADEEP MOVIES ✦</h2>",
         unsafe_allow_html=True
     )
+
+    st.markdown("""
+    <div class="movie-card">
+
+    <h2 style="color:#e8c77b;text-align:center;">
+    LANKE PRADEEP MOVIES
+    </h2>
+
+    <p style="text-align:center;color:#d6c29a;">
+    Discover • Explore • Enjoy
+    </p>
+
+    <h3 style="color:#e8c77b;">Telugu and Hindi Movie Recommendations</h3>
+
+    <p>
+    Welcome to LANKE PRADEEP MOVIES, a movie recommendation
+    platform for exploring Telugu cinema and Hindi cinema.
+    Discover movies featuring popular heroes, explore film
+    categories, find directors and heroines, and enjoy a
+    movie songs library.
+    </p>
+
+    <h3 style="color:#e8c77b;">Explore Our Features</h3>
+
+    <p>🎭 Telugu and Hindi Hero Movies</p>
+    <p>🎬 Action, Comedy, Romance, Thriller and more</p>
+    <p>🎥 Explore Famous Movie Directors</p>
+    <p>🌟 Discover Popular Heroines</p>
+    <p>🎵 Explore Movie Songs</p>
+    <p>⭐ View Movie Details, Cast, Characters and Ratings</p>
+
+    <p style="text-align:center;color:#e8c77b;">
+    Created by LANKE PRADEEP | AI & ML Project
+    </p>
+
+    </div>
+    """, unsafe_allow_html=True)
+
  =====================================================
 # HEROES
 # =====================================================
