@@ -2,33 +2,35 @@ LANKE PRADEEP MOVIES 🎬
 
 THE ULTIMATE CINEMA EXPERIENCE
 
-Welcome to LANKE PRADEEP MOVIES!
+Welcome to LANKE PRADEEP MOVIES, a Telugu and Hindi movie discovery and recommendation platform created by Lanke Pradeep.
 
-Discover and explore Telugu and Hindi movies.
+Explore Indian cinema, discover your favourite movie stars, and find information about movies, songs, directors and heroines.
 
 Features
 
-- Telugu Movies
-- Hindi Movies
-- Heroes
-- Directors
-- Heroines
-- Movie Categories
+- Telugu Movie Recommendations
+- Hindi Movie Recommendations
+- Explore Movies by Heroes
+- Explore Movies by Directors
+- Explore Movies by Heroines
+- Movie Categories and Genres
 - Movie Songs
 
-Website
+Official Website
 
 https://pradeep-movies-recommendation.streamlit.app/
 
-Technologies
+Technologies Used
 
 - Python
 - Streamlit
 - TMDB API
 - Supabase
 
-Created By
+Project Creator
 
-LANKE PRADEEP
+Lanke Pradeep
 
 AI & ML Project
+
+Discover • Explore • Enjoy 🎬
