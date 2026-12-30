@@ -24,6 +24,38 @@ st.set_page_config(
 )
 
 # =====================================================
+# GOOGLE ANALYTICS
+# =====================================================
+
+st.html(
+    """
+    <script>
+    (function () {
+        if (window.lpAnalyticsInstalled) return;
+        window.lpAnalyticsInstalled = true;
+
+        window.dataLayer = window.dataLayer || [];
+
+        function gtag() {
+            window.dataLayer.push(arguments);
+        }
+
+        window.gtag = gtag;
+        gtag('js', new Date());
+        gtag('config', 'G-CXBBM6DPC1');
+
+        var script = document.createElement('script');
+        script.async = true;
+        script.src =
+            'https://www.googletagmanager.com/gtag/js?id=G-CXBBM6DPC1';
+
+        document.head.appendChild(script);
+    })();
+    </script>
+    """,
+    unsafe_allow_javascript=True
+)
+# =====================================================
 # TMDB API
 # =====================================================
 
